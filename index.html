@@ -4,82 +4,114 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Storm Pursuit 3D</title>
+<title>Storm Pursuit 3D Alpha 0.4</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#172127;color:white;font:14px Arial}
+body{margin:0;overflow:hidden;background:#182126;color:#fff;font:14px Arial}
 canvas{display:block}
 button,select,input{font:inherit}
 button,select{
-background:#23333f;color:white;border:1px solid #70838f;
-padding:10px;border-radius:5px;margin:3px;cursor:pointer
+background:#263640;color:white;border:1px solid #657681;
+padding:9px;margin:3px;border-radius:5px;cursor:pointer
 }
-button:hover{background:#405563}
+button:hover{background:#405561}
+button:disabled{opacity:.4}
 .panel{
-position:fixed;background:#101b24ed;border:1px solid #627580;
-padding:16px;border-radius:8px;z-index:20
+background:#111c24ef;border:1px solid #526571;
+border-radius:8px;padding:15px
 }
-#menu{
-inset:0;display:flex;align-items:center;justify-content:center;
-flex-direction:column;background:linear-gradient(110deg,#101820ee,#10182066)
+.screen{
+position:fixed;inset:0;z-index:30;
+background:#101820dd;display:flex;
+align-items:center;justify-content:center;
+flex-direction:column
 }
-h1{font-size:clamp(28px,6vw,64px);letter-spacing:5px}
-#hud{display:none}
-#radar{position:fixed;left:10px;top:10px;border:1px solid #81949c}
-#stats{right:10px;top:10px;font:13px monospace;line-height:1.6}
+.window{
+position:fixed;z-index:40;top:5%;left:50%;
+transform:translateX(-50%);
+width:min(520px,95vw);max-height:90vh;overflow:auto
+}
+.hidden{display:none!important}
+h1{font-size:clamp(28px,6vw,60px);letter-spacing:4px}
+#stats{position:fixed;right:10px;top:10px;font:12px monospace;line-height:1.6}
+#radar{position:fixed;top:10px;left:10px;border:1px solid #789}
+#tools{position:fixed;top:170px;left:8px;width:145px}
+#tools button{display:block;width:100%;font-size:12px}
+#touch{
+position:fixed;bottom:10px;left:10px;right:10px;
+display:flex;justify-content:space-between
+}
+#touch button{touch-action:none;min-width:44px}
 #warning{
-position:fixed;top:27%;width:100%;text-align:center;
-color:#ff4b42;font-size:26px;font-weight:bold;
+position:fixed;top:25%;width:100%;text-align:center;
+color:#ff5146;font-size:24px;font-weight:bold;
 text-shadow:0 2px 8px black;pointer-events:none
 }
-#toolbar{position:fixed;left:8px;top:170px;z-index:12}
-#controls{
-position:fixed;bottom:10px;width:100%;
-display:flex;justify-content:space-between;flex-wrap:wrap
-}
-#controls button{min-width:46px;touch-action:none}
-#lab,#career{
-display:none;left:50%;top:5%;transform:translateX(-50%);
-width:min(460px,94vw);max-height:90vh;overflow:auto
+#message{
+position:fixed;bottom:90px;width:100%;
+text-align:center;color:#b8ffb8;pointer-events:none
 }
 label{display:block;margin-top:12px}
 input[type=range]{width:100%}
-#notice{
-position:fixed;bottom:90px;width:100%;text-align:center;
-color:#a9ffb7;font-weight:bold;pointer-events:none
+#garageList button{width:100%;text-align:left}
+#cockpit{
+position:fixed;bottom:0;left:0;right:0;
+height:23vh;background:linear-gradient(#353d42,#10171c);
+border-top:5px solid #59636a;pointer-events:none
+}
+#dash{
+display:flex;justify-content:center;gap:30px;
+padding:15px;font:18px monospace;color:#a4ffb7
+}
+#steering{
+position:absolute;left:22%;bottom:-45px;
+width:150px;height:150px;border:15px solid #14181b;
+border-radius:50%;box-shadow:0 0 4px #999
+}
+#steering:after{
+content:"";position:absolute;top:48%;left:0;
+width:100%;height:14px;background:#171b1e
+}
+#cockpit:before{
+content:"";position:fixed;top:0;left:0;right:0;
+height:20px;background:#22292e
 }
 </style>
 </head>
 <body>
 
-<div id="menu" class="panel">
+<div id="menu" class="screen">
 <h1>STORM PURSUIT</h1>
-<p>3D EXTREME WEATHER EDITION</p>
-<select id="vehicle">
-<option>SCTI 1</option>
-<option>SCTI 2</option>
-<option>SCTI V</option>
-<option>TIV 2</option>
-<option>Dominator 2</option>
-<option>Dominator 3</option>
-</select>
-<button id="start">CAREER MODE</button>
-<button id="sandbox">WEATHER SANDBOX</button>
-<button id="careerMenu">MISSIONS & ACHIEVEMENTS</button>
-<p>WASD · G Deploy · P Probe · C Camera · T Lab</p>
-<p id="loading">Loading engine...</p>
+<p>ALPHA 0.4 — INTERCEPTOR EDITION</p>
+<button id="careerStart">CAREER MODE</button>
+<button id="sandboxStart">SANDBOX MODE</button>
+<button id="garageStart">DEALERSHIP & GARAGE</button>
+<button id="settingsStart">SETTINGS</button>
+<p id="loading">Loading 3D engine...</p>
 </div>
 
-<div id="hud">
+<div id="hud" class="hidden">
 <canvas id="radar" width="150" height="150"></canvas>
 <div id="stats" class="panel"></div>
 <div id="warning"></div>
-<div id="toolbar">
-<button id="labButton">STORM LAB</button>
-<button id="missionButton">MISSIONS</button>
-<button id="pause">MENU</button>
+<div id="tools">
+<button id="air">AIRBAGS [B]</button>
+<button id="spike">SPIKES [X]</button>
+<button id="front">FRONT FLAP [F]</button>
+<button id="rear">REAR FLAP [R]</button>
+<button id="side">SIDE SKIRTS [K]</button>
+<button id="all">DEPLOY ALL [G]</button>
+<button id="enter">EXIT VEHICLE [E]</button>
+<button id="probe">PROBE [P]</button>
+<button id="camera">CAMERA [C]</button>
+<button id="labOpen">STORM LAB [T]</button>
+<button id="pauseOpen">PAUSE [ESC]</button>
 </div>
-<div id="controls">
+<div id="cockpit" class="hidden">
+<div id="steering"></div>
+<div id="dash"></div>
+</div>
+<div id="touch">
 <div>
 <button data-key="a">◀</button>
 <button data-key="w">▲</button>
@@ -87,70 +119,103 @@ color:#a9ffb7;font-weight:bold;pointer-events:none
 <button data-key="d">▶</button>
 </div>
 <div>
-<button id="deploy">DEPLOY</button>
-<button id="probe">PROBE</button>
-<button id="cam">CAM</button>
+<button id="jump">JUMP</button>
+<button id="sprint">SPRINT</button>
 </div>
 </div>
 </div>
 
-<div id="lab" class="panel">
-<h2>TORNADO LABORATORY</h2>
-<label>Type</label>
-<select id="type"></select>
-<label>Number of tornadoes</label>
-<input id="count" type="number" min="1" max="100" value="1">
-<label>Maximum wind: <span id="windLabel">230</span> mph</label>
-<input id="wind" type="range" min="30" max="350" value="230">
-<label>Width: <span id="widthLabel">180</span> m</label>
-<input id="width" type="range" min="10" max="1500" value="180">
-<label>Height (m)</label>
-<input id="height" type="range" min="80" max="800" value="220">
-<label>Forward speed (mph)</label>
-<input id="forward" type="range" min="0" max="100" value="15">
-<label>Direction</label>
-<select id="direction">
-<option value="0">North</option>
-<option value="45">Northeast</option>
-<option value="90">East</option>
-<option value="135">Southeast</option>
-<option value="180">South</option>
-<option value="225">Southwest</option>
-<option value="270">West</option>
-<option value="315">Northwest</option>
-</select>
-<label>Graphics</label>
+<div id="pause" class="screen hidden">
+<h1>PAUSED</h1>
+<button id="resume">RESUME GAME</button>
+<button id="settingsPause">SETTINGS</button>
+<button id="garagePause">GARAGE</button>
+<button id="missionsOpen">MISSIONS & ACHIEVEMENTS</button>
+<button id="saveGame">SAVE CAREER</button>
+<button id="mainMenu">MAIN MENU</button>
+</div>
+
+<div id="settings" class="panel window hidden">
+<h2>SETTINGS</h2>
+<label>Graphics quality</label>
 <select id="quality">
-<option>Automatic</option>
+<option>Potato</option>
 <option>Low</option>
 <option>Medium</option>
 <option>High</option>
 <option>Ultra</option>
+<option>Extreme</option>
 </select>
+<label>Master volume</label>
+<input id="volume" type="range" min="0" max="100" value="70">
+<label><input id="mute" type="checkbox"> Mute all sounds</label>
+<label><input id="auto" type="checkbox" checked> Automatic lag protection</label>
+<label><input id="shake" type="checkbox" checked> Camera shake</label>
+<label>Field of view</label>
+<input id="fov" type="range" min="50" max="100" value="70">
+<button id="fullscreen">FULLSCREEN</button>
+<button id="settingsClose">APPLY & CLOSE</button>
+</div>
+
+<div id="garage" class="panel window hidden">
+<h2>INTERCEPTOR DEALERSHIP</h2>
+<p id="balance"></p>
+<div id="garageList"></div>
+<h2>CUSTOMIZE SELECTED VEHICLE</h2>
+<div id="partList"></div>
+<label>Paint color</label>
+<input id="paint" type="color" value="#444b51">
+<button id="paintApply">APPLY PAINT</button>
+<button id="repair">REPAIR & REFUEL — $500</button>
+<button id="garageClose">CLOSE</button>
+</div>
+
+<div id="lab" class="panel window hidden">
+<h2>TORNADO LABORATORY</h2>
+<label>Tornado type</label>
+<select id="type"></select>
+<label>Number to spawn</label>
+<input id="count" type="number" min="1" max="100" value="1">
+<label>Wind speed (mph)</label>
+<input id="wind" type="number" min="30" max="350" value="230">
+<label>Width (meters)</label>
+<input id="width" type="number" min="10" max="1500" value="180">
+<label>Height (meters)</label>
+<input id="height" type="number" min="80" max="800" value="250">
+<label>Movement speed (mph)</label>
+<input id="movement" type="number" min="0" max="100" value="15">
+<label>Direction (degrees, 0 = North)</label>
+<input id="direction" type="number" min="0" max="359" value="0">
+<label>Condensation opacity</label>
+<input id="opacity" type="range" min="10" max="100" value="90">
 <p>
-<button id="spawn">SPAWN STORMS</button>
+<button id="spawn">SPAWN</button>
 <button id="clear">CLEAR ALL</button>
-<button id="closeLab">CLOSE</button>
+<button id="labClose">CLOSE</button>
 </p>
 </div>
 
-<div id="career" class="panel"></div>
-<div id="notice"></div>
+<div id="missions" class="panel window hidden"></div>
+<div id="message"></div>
 
 <script type="module">
 import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 const $=id=>document.getElementById(id);
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const rand=(a,b)=>a+Math.random()*(b-a);
+const show=id=>$(id).classList.remove("hidden");
+const hide=id=>$(id).classList.add("hidden");
+const visible=id=>!$(id).classList.contains("hidden");
+const number=(id,a,b)=>clamp(Number($(id).value)||a,a,b);
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x697579);
-scene.fog=new THREE.FogExp2(0x697579,.001);
+scene.background=new THREE.Color(0x657176);
+scene.fog=new THREE.FogExp2(0x657176,.0012);
 
 const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,.1,6000
+70,innerWidth/innerHeight,.05,6000
 );
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -161,24 +226,26 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xc5d3dc,0x414a32,2));
+scene.add(new THREE.HemisphereLight(0xd3e1ec,0x465137,2));
 
-const sun=new THREE.DirectionalLight(0xdde6ef,2);
-sun.position.set(80,150,40);
+const sun=new THREE.DirectionalLight(0xdce4ea,2);
+sun.position.set(60,120,40);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-80;
-sun.shadow.camera.right=80;
-sun.shadow.camera.top=80;
-sun.shadow.camera.bottom=-80;
-sun.shadow.camera.far=400;
+sun.shadow.camera.left=-60;
+sun.shadow.camera.right=60;
+sun.shadow.camera.top=60;
+sun.shadow.camera.bottom=-60;
 scene.add(sun,sun.target);
 
-function box(w,h,d,color,parent,x,y,z){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),
-new THREE.MeshStandardMaterial({color,roughness:.7})
-);
+function material(color,metal=0,rough=.7){
+return new THREE.MeshStandardMaterial({
+color,metalness:metal,roughness:rough
+});
+}
+
+function mesh(geo,mat,parent,x=0,y=0,z=0){
+const m=new THREE.Mesh(geo,mat);
 m.position.set(x,y,z);
 m.castShadow=true;
 m.receiveShadow=true;
@@ -186,148 +253,517 @@ parent.add(m);
 return m;
 }
 
-// PROCEDURAL TERRAIN TEXTURES
+function box(w,h,d,color,parent,x=0,y=0,z=0){
+return mesh(new THREE.BoxGeometry(w,h,d),
+material(color),parent,x,y,z);
+}
 
-function texture(grass){
+function cylinder(r1,r2,h,color,parent,x,y,z){
+return mesh(new THREE.CylinderGeometry(r1,r2,h,24),
+material(color,.35),parent,x,y,z);
+}
+
+// WORLD TEXTURES
+
+function groundTexture(grass){
 const c=document.createElement("canvas");
 c.width=c.height=256;
 const ctx=c.getContext("2d");
-const img=ctx.createImageData(256,256);
-for(let i=0;i<img.data.length;i+=4){
-const n=rand(0,40);
-img.data[i]=(grass?42:35)+n;
-img.data[i+1]=(grass?62:37)+n;
-img.data[i+2]=(grass?26:40)+n;
-img.data[i+3]=255;
+const data=ctx.createImageData(256,256);
+for(let i=0;i<data.data.length;i+=4){
+const n=rand(0,45);
+data.data[i]=(grass?40:30)+n;
+data.data[i+1]=(grass?57:32)+n;
+data.data[i+2]=(grass?24:35)+n;
+data.data[i+3]=255;
 }
-ctx.putImageData(img,0,0);
+ctx.putImageData(data,0,0);
 const t=new THREE.CanvasTexture(c);
 t.wrapS=t.wrapT=THREE.RepeatWrapping;
-t.repeat.set(grass?150:3,grass?150:600);
+t.repeat.set(grass?200:3,grass?200:500);
 t.colorSpace=THREE.SRGBColorSpace;
 return t;
 }
 
-const ground=new THREE.Mesh(
+const ground=mesh(
 new THREE.PlaneGeometry(12000,12000),
-new THREE.MeshStandardMaterial({map:texture(true)})
+new THREE.MeshStandardMaterial({map:groundTexture(true)}),
+scene
 );
 ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
 
 const road=box(14,.05,10000,0xffffff,scene,0,.025,0);
-road.material.map=texture(false);
-road.material.roughness=.32;
+road.material.map=groundTexture(false);
+road.material.roughness=.35;
 
-for(const x of [-6,6]){
-box(.13,.02,10000,0xe4e4d9,scene,x,.06,0);
+for(const x of [-6.2,6.2]){
+box(.13,.02,10000,0xe5e4d9,scene,x,.06,0);
 }
 
-const marks=new THREE.InstancedMesh(
-new THREE.BoxGeometry(.15,.025,5),
-new THREE.MeshStandardMaterial({color:0xe2bc55}),400
-);
 const dummy=new THREE.Object3D();
+
+const lines=new THREE.InstancedMesh(
+new THREE.BoxGeometry(.15,.02,5),
+material(0xe4b94d),400
+);
 for(let i=0;i<400;i++){
-dummy.position.set(0,.065,(i-200)*25);
+dummy.position.set(0,.07,(i-200)*25);
 dummy.updateMatrix();
-marks.setMatrixAt(i,dummy.matrix);
+lines.setMatrixAt(i,dummy.matrix);
 }
-scene.add(marks);
+scene.add(lines);
 
-// ROADSIDE GRASS
+// VEHICLE DEFINITIONS
 
-const grass=new THREE.InstancedMesh(
-new THREE.ConeGeometry(.12,.6,3),
-new THREE.MeshStandardMaterial({color:0x52643c}),6000
-);
-for(let i=0;i<6000;i++){
-dummy.position.set(
-(Math.random()<.5?-1:1)*rand(8,80),.2,rand(-1800,1800)
-);
-dummy.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.2,.2));
-dummy.scale.setScalar(rand(.5,1.5));
-dummy.updateMatrix();
-grass.setMatrixAt(i,dummy.matrix);
+const vehicles=[
+{name:"SCTI 1",price:0,color:0x234e80,mass:3800,
+w:2.6,l:5.7,roof:1.8,axles:2,air:true,spike:false,
+profile:[[-2.85,.75],[-2.55,1.35],[-1.5,1.5],
+[-.65,2.25],[1.1,2.25],[2.65,1.35],[2.85,.75]]},
+
+{name:"SCTI 2",price:7000,color:0x24272a,mass:4400,
+w:2.8,l:6,roof:1.9,axles:2,air:true,spike:false,
+profile:[[-3,.7],[-2.4,1.45],[-1.3,1.55],
+[-.6,2.35],[1.4,2.35],[2.9,1.1],[3,.7]]},
+
+{name:"SCTI V",price:18000,color:0x303236,mass:5800,
+w:2.9,l:6.2,roof:2,axles:2,air:true,spike:true,
+profile:[[-3.1,.6],[-2.4,1.35],[-1.2,1.65],
+[-.45,2.35],[1.2,2.35],[2.5,1.5],[3.1,.6]]},
+
+{name:"TIV 2",price:32000,color:0x44494b,mass:6500,
+w:2.8,l:6.8,roof:2.1,axles:3,air:false,spike:true,
+profile:[[-3.4,.6],[-2.7,1.4],[-1.8,1.5],
+[-.9,2.5],[1.4,2.5],[2.8,1.55],[3.4,.6]]},
+
+{name:"Dominator 2",price:24000,color:0x9e2529,mass:4200,
+w:2.6,l:5.8,roof:1.9,axles:2,air:true,spike:true,
+profile:[[-2.9,.65],[-2.3,1.35],[-1.4,1.45],
+[-.5,2.35],[1.1,2.35],[2.8,1.05],[2.9,.65]]},
+
+{name:"Dominator 3",price:42000,color:0x292d31,mass:5400,
+w:2.8,l:6.3,roof:2.1,axles:2,air:true,spike:true,
+profile:[[-3.15,.65],[-2.5,1.25],[-1.5,1.5],
+[-.6,2.5],[1.35,2.5],[2.8,1.2],[3.15,.65]]}
+];
+
+const parts=[
+{id:"armor",name:"Reinforced armor",price:2500},
+{id:"heavy",name:"Heavy armor plates",price:5000},
+{id:"spikes",name:"Heavy-duty ground spikes",price:3500},
+{id:"front",name:"Hydraulic front flap",price:1500},
+{id:"rear",name:"Titus-inspired rear flap",price:2000},
+{id:"skirts",name:"Steel side skirts",price:2200},
+{id:"fireproof",name:"Fire-resistant skirts",price:3200},
+{id:"ballast",name:"Additional ballast",price:1800}
+];
+
+let save={
+money:3000,xp:0,owned:[0],selected:0,
+upgrades:{},paints:{},missions:[],achievements:[],
+probes:0,samples:0,encounters:0,lofts:0
+};
+
+try{
+const old=JSON.parse(localStorage.getItem("SP3D04"));
+if(old)save={...save,...old};
+}catch(e){}
+
+function persist(){
+try{
+localStorage.setItem("SP3D04",JSON.stringify(save));
+}catch(e){}
 }
-scene.add(grass);
 
-// VEHICLE
+let selected=save.selected;
+let sandbox=false,playing=false,paused=false;
+let speed=0,heading=0,armor=100,fuel=100;
+let altitude=0,vy=0,slide=0,wind=0,liftRatio=0;
+let time=0,cam=0,onFoot=false,anchorHealth=100;
+let messageTime=0;
+
+function notify(text){
+$("message").textContent=text;
+messageTime=4;
+}
+
+function upgrades(){
+return save.upgrades[selected]||[];
+}
+function has(id){return upgrades().includes(id)}
 
 const car=new THREE.Group();
-const chassis=new THREE.Group();
-car.add(chassis);
 scene.add(car);
 
-const body=box(2.7,1.1,5.6,0x343b43,chassis,0,1.05,0);
-body.material.metalness=.6;
-body.material.roughness=.35;
+let chassis,exterior,cabin,wheels=[],armorMeshes=[];
+let frontFlap,rearFlap,sideFlaps=[],spikeMeshes=[];
+let door,headlights=[];
 
-box(2.1,.85,2.7,0x414951,chassis,0,1.95,-.2);
-box(1.9,.48,.12,0x172e3d,chassis,0,2,-1.6);
-box(2.75,.13,5.5,0xb42b32,chassis,0,1.2,0);
-box(2.9,.3,.3,0x25292d,chassis,0,.7,-2.9);
-box(2.9,.3,.3,0x25292d,chassis,0,.7,2.9);
+const deployment={
+air:0,spike:0,front:0,rear:0,side:0
+};
+const target={...deployment};
 
-const wheels=[],skirts=[],spikes=[];
+function disposeGroup(group){
+group.traverse(o=>{
+if(o.geometry)o.geometry.dispose();
+if(o.material){
+const mats=Array.isArray(o.material)?o.material:[o.material];
+mats.forEach(m=>m.dispose());
+}
+});
+group.clear();
+}
 
-for(const x of [-1.35,1.35]){
-for(const z of [-1.8,1.8]){
-const axle=new THREE.Group();
-axle.position.set(x,.56,z);
-car.add(axle);
+// ANGLED ARMOR BODY GEOMETRY
 
-const tire=new THREE.Mesh(
-new THREE.CylinderGeometry(.56,.56,.44,32),
-new THREE.MeshStandardMaterial({color:0x111416,roughness:.95})
-);
-tire.rotation.z=Math.PI/2;
-axle.add(tire);
+function shapedBody(v){
+const shape=new THREE.Shape();
+const points=v.profile;
+shape.moveTo(points[0][0],points[0][1]);
+for(const p of points.slice(1))shape.lineTo(p[0],p[1]);
+shape.closePath();
 
-const rim=new THREE.Mesh(
-new THREE.CylinderGeometry(.29,.29,.46,24),
-new THREE.MeshStandardMaterial({
-color:0x90989e,metalness:.8,roughness:.3
+const geo=new THREE.ExtrudeGeometry(shape,{
+depth:v.w,bevelEnabled:true,
+bevelSize:.07,bevelThickness:.06,bevelSegments:2
+});
+geo.translate(0,0,-v.w/2);
+geo.rotateY(-Math.PI/2);
+geo.computeVertexNormals();
+return geo;
+}
+
+function textPlate(text,parent,x,y,z,rotation){
+const c=document.createElement("canvas");
+c.width=512;c.height=128;
+const ctx=c.getContext("2d");
+ctx.clearRect(0,0,512,128);
+ctx.font="bold 72px Arial";
+ctx.fillStyle="white";
+ctx.textAlign="center";
+ctx.fillText(text,256,90);
+const tex=new THREE.CanvasTexture(c);
+const m=new THREE.Mesh(
+new THREE.PlaneGeometry(2.5,.625),
+new THREE.MeshBasicMaterial({
+map:tex,transparent:true,depthWrite:false
 })
 );
-rim.rotation.z=Math.PI/2;
-axle.add(rim);
-wheels.push(axle);
+m.position.set(x,y,z);
+m.rotation.y=rotation;
+parent.add(m);
+}
+
+function buildCar(){
+disposeGroup(car);
+wheels=[];armorMeshes=[];sideFlaps=[];
+spikeMeshes=[];headlights=[];
+
+const v=vehicles[selected];
+const paint=save.paints[selected]||v.color;
+
+chassis=new THREE.Group();
+exterior=new THREE.Group();
+cabin=new THREE.Group();
+car.add(chassis);
+chassis.add(exterior,cabin);
+
+mesh(shapedBody(v),material(paint,.65,.38),exterior);
+
+const glass=material(0x172d3b,.55,.17);
+
+// Sloped windshield and side windows
+const windshield=mesh(
+new THREE.BoxGeometry(v.w*.77,.65,.045),
+glass,exterior,0,1.95,-1.12
+);
+windshield.rotation.x=-.65;
+
+for(const s of [-1,1]){
+mesh(new THREE.BoxGeometry(.035,.46,1.3),
+glass,exterior,s*(v.w/2+.07),1.98,.25);
+
+box(.055,.12,v.l*.83,0xb72b31,
+exterior,s*(v.w/2+.08),1.12,0);
+
+textPlate(v.name.toUpperCase(),exterior,
+s*(v.w/2+.115),1.45,.25,s*Math.PI/2);
+
+for(let i=0;i<12;i++){
+cylinder(.045,.045,.045,0x90999d,
+exterior,s*(v.w/2+.09),.95,-v.l*.42+i*v.l*.075
+).rotation.z=Math.PI/2;
 }
 }
 
-for(const x of [-1.48,1.48]){
-skirts.push(box(.15,.65,5.4,0x555e65,chassis,x,.85,0));
-for(const z of [-2.2,2.2]){
-spikes.push(box(.13,.9,.13,0xb32b30,chassis,x,.8,z));
-}
-}
-for(const z of [-2.9,2.9]){
-skirts.push(box(2.9,.65,.15,0x555e65,chassis,0,.85,z));
+// Hood vents
+for(let i=0;i<7;i++){
+box(v.w*.58,.045,.07,0x151a1d,
+exterior,0,1.42,-2.1+i*.12);
 }
 
-for(const x of [-.95,.95]){
-const lamp=box(.55,.23,.1,0xffeac2,chassis,x,1.15,-2.85);
-lamp.material.emissive.set(0xffdba0);
+// Roof instruments
+box(.65,.15,.6,0x252b30,exterior,0,2.55,.65);
+cylinder(.035,.035,1.1,0x777f85,
+exterior,.6,3.05,.7);
+
+const radarDish=mesh(
+new THREE.SphereGeometry(.32,20,12,0,Math.PI*2,0,Math.PI/2),
+material(0x858d91,.5),exterior,0,2.7,.65
+);
+
+// TIV 2 roof turret
+if(selected===3){
+cylinder(.65,.75,.45,0x4b5155,exterior,0,2.65,.4);
+box(.9,.18,.85,0x172e3b,exterior,0,2.78,-.02);
+}
+
+// Wheels and hubs
+const axleZ=v.axles===3?[-2.1,.7,2.15]:[-1.85,1.85];
+
+for(const z of axleZ){
+for(const s of [-1,1]){
+const wheel=new THREE.Group();
+wheel.position.set(s*v.w*.46,.58,z);
+car.add(wheel);
+
+const tire=cylinder(.58,.58,.46,0x101315,wheel,0,0,0);
+tire.rotation.z=Math.PI/2;
+
+const hub=cylinder(.31,.31,.48,0x8b9499,wheel,0,0,0);
+hub.rotation.z=Math.PI/2;
+
+for(let j=0;j<6;j++){
+const a=j*Math.PI/3;
+cylinder(.045,.045,.5,0x333b40,wheel,
+0,Math.sin(a)*.21,Math.cos(a)*.21
+).rotation.z=Math.PI/2;
+}
+
+wheels.push(wheel);
+}
+}
+
+// Separate hydraulic flap hinges
+frontFlap=new THREE.Group();
+rearFlap=new THREE.Group();
+
+frontFlap.position.set(0,.85,-v.l/2);
+rearFlap.position.set(0,.85,v.l/2);
+chassis.add(frontFlap,rearFlap);
+
+box(v.w+.15,.12,.85,0x626b71,frontFlap,0,0,-.4);
+box(v.w+.15,.12,1,0x626b71,rearFlap,0,0,.45);
+
+for(const s of [-1,1]){
+const hinge=new THREE.Group();
+hinge.position.set(s*(v.w/2+.05),.8,0);
+chassis.add(hinge);
+
+box(.12,.75,v.l*.76,
+has("fireproof")?0x8e7558:0x656d73,
+hinge,0,-.25,0);
+
+sideFlaps.push(hinge);
+
+for(const z of [-v.l*.35,v.l*.35]){
+const spike=new THREE.Group();
+spike.position.set(s*(v.w/2+.12),.9,z);
+chassis.add(spike);
+
+cylinder(.14,.14,.5,0x555d63,spike,0,.2,0);
+cylinder(.075,.075,.8,0xb12c30,spike,0,-.3,0);
+cylinder(.075,0,.22,0xb12c30,spike,0,-.8,0);
+
+spikeMeshes.push(spike);
+}
+}
+
+// Purchased armor panels
+if(has("armor")||has("heavy")){
+for(const s of [-1,1]){
+const plate=box(
+has("heavy")?.23:.12,.7,v.l*.6,
+0x717a80,exterior,s*(v.w/2+.14),1.2,0
+);
+armorMeshes.push(plate);
+}
+}
+
+// Driver door
+door=new THREE.Group();
+door.position.set(-v.w/2-.1,1.4,-.7);
+exterior.add(door);
+box(.07,.65,1.1,paint,door,0,0,.55);
+
+// Headlights
+for(const s of [-1,1]){
+const lamp=box(.48,.2,.08,0xffeac4,
+exterior,s*.85,1.05,-v.l/2-.06);
+lamp.material.emissive.set(0xffd6a0);
 lamp.material.emissiveIntensity=2;
 
-const light=new THREE.SpotLight(0xffebce,90,90,.4,.6,1.5);
-light.position.set(x,1.2,-2.9);
-light.target.position.set(x,0,-40);
+const light=new THREE.SpotLight(
+0xffe8bc,100,100,.45,.6,1.5
+);
+light.position.set(s*.85,1.1,-v.l/2);
+light.target.position.set(s*.85,0,-45);
 chassis.add(light,light.target);
+headlights.push(light);
 }
 
-// STORM SHADERS
+// Cockpit geometry
+box(v.w*.85,.35,.65,0x22292e,cabin,0,1.2,-.95);
+box(.55,.65,.55,0x292f34,cabin,-.6,.95,.5);
+box(.55,.65,.55,0x292f34,cabin,.6,.95,.5);
 
-const noise=`
-float hash(vec3 p){
-p=fract(p*.3183099+.1);
-p*=17.;
-return fract(p.x*p.y*p.z*(p.x+p.y+p.z));
+const wheel=mesh(
+new THREE.TorusGeometry(.24,.035,12,32),
+material(0x15191c),cabin,-.6,1.48,-.65
+);
+wheel.rotation.x=-.25;
+
+box(.55,.32,.07,0x122c24,cabin,.55,1.5,-.8);
+cabin.visible=false;
+
+Object.keys(target).forEach(k=>{
+target[k]=0;deployment[k]=0;
+});
 }
-float n3(vec3 p){
-vec3 i=floor(p),f=fract(p);
+
+buildCar();
+
+// PLAYER MODEL
+
+const player=new THREE.Group();
+scene.add(player);
+
+const torso=box(.48,.65,.27,0x344c58,player,0,1.18,0);
+const head=mesh(new THREE.SphereGeometry(.18,20,16),
+material(0xc5a184),player,0,1.7,0);
+
+const limbs=[];
+for(const s of [-1,1]){
+const leg=new THREE.Group();
+leg.position.set(s*.13,.83,0);
+player.add(leg);
+box(.19,.65,.22,0x252d34,leg,0,-.32,0);
+box(.22,.15,.35,0x14181b,leg,0,-.65,-.05);
+
+const arm=new THREE.Group();
+arm.position.set(s*.32,1.43,0);
+player.add(arm);
+box(.15,.57,.17,0x344c58,arm,0,-.26,0);
+
+limbs.push({leg,arm});
+}
+player.visible=false;
+
+let playerHeading=0,playerVY=0;
+let walking=false,jumpRequest=false,sprint=false;
+
+function enterExit(){
+if(!playing||paused)return;
+
+if(!onFoot){
+if(Math.abs(speed)>1||altitude>.1){
+notify("Stop the vehicle first");return;
+}
+onFoot=true;
+player.position.copy(car.position);
+player.position.x-=Math.cos(heading)*2.4;
+player.position.z+=Math.sin(heading)*2.4;
+playerHeading=heading;
+player.visible=true;
+cam=0;
+}else{
+if(player.position.distanceTo(car.position)>5){
+notify("Move closer to the vehicle");return;
+}
+if(altitude>.2){
+notify("Vehicle is airborne");return;
+}
+onFoot=false;
+player.visible=false;
+cam=0;
+}
+$("enter").textContent=onFoot?"ENTER VEHICLE [E]":"EXIT VEHICLE [E]";
+}
+
+// PROCEDURAL STORM CLOUD TEXTURE
+
+const smokeCanvas=document.createElement("canvas");
+smokeCanvas.width=smokeCanvas.height=128;
+const ctx=smokeCanvas.getContext("2d");
+
+for(let i=0;i<65;i++){
+const x=rand(35,93),y=rand(35,93),r=rand(12,35);
+const g=ctx.createRadialGradient(x,y,0,x,y,r);
+g.addColorStop(0,"rgba(255,255,255,.25)");
+g.addColorStop(1,"rgba(255,255,255,0)");
+ctx.fillStyle=g;
+ctx.fillRect(0,0,128,128);
+}
+const smoke=new THREE.CanvasTexture(smokeCanvas);
+
+const types=[
+"Random","Rope","Cone","Stovepipe","Wedge",
+"Multiple Vortex","Rain Wrapped","Elephant Trunk",
+"Waterspout","Landspout","Satellite"
+];
+
+types.forEach(t=>$("type").add(new Option(t,t)));
+$("type").value="Wedge";
+
+const funnelGeo=new THREE.CylinderGeometry(1,1,1,48,40,true);
+funnelGeo.translate(0,.5,0);
+
+function funnelMat(type,opacity){
+return new THREE.ShaderMaterial({
+uniforms:{
+t:{value:0},
+shape:{value:types.indexOf(type)},
+alpha:{value:opacity}
+},
+vertexShader:`
+uniform float t;
+uniform float shape;
+varying vec3 p;
+varying vec3 n;
+varying vec3 v;
+void main(){
+vec3 q=position;
+float h=q.y;
+float r=.8+h*.3;
+if(shape<1.5)r=.1+pow(h,3.)*1.5;
+else if(shape<2.5)r=.12+h*1.15;
+else if(shape<3.5)r=.85+h*.1;
+else if(shape>6.5&&shape<7.5){
+r=.2+h*.8;
+q.x+=sin(h*3.)*.6;
+}
+else if(shape>7.5)r=.25+h*.65;
+q.xz*=r;
+q.x+=sin(h*7.+t*.3)*.07;
+q.z+=cos(h*5.+t*.2)*.07;
+p=q;
+vec4 mv=modelViewMatrix*vec4(q,1.);
+n=normalize(normalMatrix*normal);
+v=normalize(-mv.xyz);
+gl_Position=projectionMatrix*mv;
+}`,
+fragmentShader:`
+uniform float t;
+uniform float alpha;
+varying vec3 p;
+varying vec3 n;
+varying vec3 v;
+float hash(vec3 q){
+return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);
+}
+float noise(vec3 q){
+vec3 i=floor(q),f=fract(q);
 f=f*f*(3.-2.*f);
 return mix(
 mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),
@@ -335,509 +771,645 @@ mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
 mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
-float fbm(vec3 p){
-float n=0.,a=.5;
-for(int i=0;i<4;i++){
-n+=n3(p)*a;p=p*2.03+vec3(3.1,7.2,1.4);a*=.5;
-}
-return n;
-}`;
-
-const funnelGeo=new THREE.CylinderGeometry(1,1,1,64,48,true);
-funnelGeo.translate(0,.5,0);
-
-function funnelMaterial(shape){
-return new THREE.ShaderMaterial({
-uniforms:{
-t:{value:0},
-shape:{value:shape},
-alpha:{value:.7},
-spin:{value:1}
-},
-vertexShader:`
-uniform float t;
-uniform float shape;
-varying vec3 p;
-varying vec3 norm;
-varying vec3 view;
-void main(){
-vec3 q=position;
-float h=q.y;
-float r=.85+h*.4;
-if(shape<.5)r=.15+pow(h,3.)*1.6;
-else if(shape<1.5)r=.12+h*1.2;
-else if(shape<2.5)r=.85+h*.15;
-else if(shape>5.5&&shape<6.5){
-r=.2+h*.8;q.x+=sin(h*3.)*.65;
-}
-else if(shape>6.5&&shape<9.5)r=.25+h*.65;
-q.xz*=r;
-q.x+=sin(h*6.+t*.4)*.08;
-q.z+=cos(h*4.+t*.3)*.08;
-q.xz*=1.+sin(h*40.+t*2.)*.035;
-p=q;
-vec4 mv=modelViewMatrix*vec4(q,1.);
-norm=normalize(normalMatrix*normal);
-view=normalize(-mv.xyz);
-gl_Position=projectionMatrix*mv;
-}`,
-fragmentShader:`
-uniform float t;
-uniform float alpha;
-uniform float spin;
-varying vec3 p;
-varying vec3 norm;
-varying vec3 view;
-${noise}
 void main(){
 vec3 q=p;
-float a=t*spin;
+float a=t*1.4;
 q.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*q.xz;
-float n=fbm(q*vec3(9.,22.,9.)+vec3(0.,-t*.4,0.));
-float bands=sin(q.y*55.+n*15.-t*2.)*.5+.5;
-vec3 c=mix(vec3(.075,.085,.09),vec3(.48,.49,.46),n*.85+bands*.12);
-c=mix(vec3(.26,.22,.16),c,smoothstep(0.,.23,q.y));
-float edge=abs(dot(normalize(norm),normalize(view)));
-float opacity=alpha*smoothstep(0.,.45,edge)*(.5+n*.5);
-gl_FragColor=vec4(c,opacity);
+q*=vec3(8.,24.,8.);
+q.y-=t*2.;
+float f=0.;
+float amp=.5;
+for(int i=0;i<4;i++){
+f+=noise(q)*amp;
+q=q*2.05+3.1;
+amp*=.5;
+}
+vec3 c=mix(vec3(.065,.075,.08),vec3(.53,.54,.51),f);
+c=mix(vec3(.27,.23,.18),c,smoothstep(0.,.2,p.y));
+float edge=abs(dot(normalize(n),normalize(v)));
+gl_FragColor=vec4(c,alpha*(.5+f*.5)*smoothstep(0.,.4,edge));
 }`,
 transparent:true,depthWrite:false,side:THREE.DoubleSide
 });
 }
 
-// SMOKE TEXTURE
-
-const smokeCanvas=document.createElement("canvas");
-smokeCanvas.width=smokeCanvas.height=128;
-const sc=smokeCanvas.getContext("2d");
-
-for(let i=0;i<65;i++){
-const x=rand(35,93),y=rand(35,93),r=rand(12,35);
-const g=sc.createRadialGradient(x,y,0,x,y,r);
-g.addColorStop(0,"rgba(255,255,255,.25)");
-g.addColorStop(1,"rgba(255,255,255,0)");
-sc.fillStyle=g;
-sc.fillRect(0,0,128,128);
-}
-const smoke=new THREE.CanvasTexture(smokeCanvas);
-
-const types=[
-"Rope","Cone","Stovepipe","Wedge","Multiple Vortex",
-"Rain Wrapped","Elephant Trunk","Waterspout","Landspout","Satellite"
-];
-
-["Random",...types].forEach(type=>{
-const o=document.createElement("option");
-o.value=o.textContent=type;
-$("type").appendChild(o);
-});
-$("type").value="Wedge";
-
 const storms=[];
-let nextID=1;
+let stormID=0;
 
-function spawnStorm(type,x,z,wind,width,height,forward,direction){
+function spawnStorm(type,x,z,w,width,height,movement,direction,opacity){
 if(storms.length>=100)return;
 
 if(type==="Random"){
-type=types[Math.floor(Math.random()*types.length)];
+type=types[1+Math.floor(Math.random()*10)];
 }
 
 const group=new THREE.Group();
 scene.add(group);
+
+const layers=[],clouds=[],dust=[],vortices=[];
+
+for(let i=0;i<3;i++){
+const m=new THREE.Mesh(funnelGeo,funnelMat(type,opacity));
+m.scale.set(width*.5*(1-i*.1),height,width*.5*(1-i*.1));
+group.add(m);layers.push(m);
+}
+
+function sprite(color,size,h,opacity){
+const s=new THREE.Sprite(new THREE.SpriteMaterial({
+map:smoke,color,transparent:true,opacity,depthWrite:false
+}));
+s.scale.set(size,h,1);
+group.add(s);
+return s;
+}
+
+for(let i=0;i<20;i++){
+clouds.push(sprite(0x41494e,rand(150,260),rand(65,110),.85));
+}
+for(let i=0;i<18;i++){
+dust.push(sprite(0x655a4a,width*.55+15,25,.65));
+}
+
+const count=type==="Multiple Vortex"?6:type==="Wedge"?3:0;
+
+for(let i=0;i<count;i++){
+const m=new THREE.Mesh(funnelGeo,funnelMat("Cone",.8));
+m.scale.set(width*.08,height*.35,width*.08);
+group.add(m);vortices.push(m);
+}
+
 group.position.set(x,0,z);
 
-const layers=[];
-for(let i=0;i<3;i++){
-const m=new THREE.Mesh(
-funnelGeo,funnelMaterial(types.indexOf(type))
-);
-m.scale.set(width*.5*(1-i*.1),height,width*.5*(1-i*.1));
-m.renderOrder=i+1;
-group.add(m);
-layers.push(m);
-}
-
-const clouds=[];
-for(let i=0;i<18;i++){
-const s=new THREE.Sprite(
-new THREE.SpriteMaterial({
-map:smoke,color:0x41494c,opacity:.85,
-transparent:true,depthWrite:false
-})
-);
-s.scale.set(rand(120,230),rand(50,100),1);
-group.add(s);
-clouds.push(s);
-}
-
-const dust=[];
-for(let i=0;i<18;i++){
-const s=new THREE.Sprite(
-new THREE.SpriteMaterial({
-map:smoke,color:0x685b48,opacity:.55,
-transparent:true,depthWrite:false
-})
-);
-s.scale.set(width*.5+10,20,1);
-group.add(s);
-dust.push(s);
-}
-
-const vortices=[];
-const n=type==="Multiple Vortex"?6:type==="Wedge"?3:0;
-for(let i=0;i<n;i++){
-const m=new THREE.Mesh(funnelGeo,funnelMaterial(1));
-m.scale.set(width*.08,height*.4,width*.08);
-group.add(m);
-vortices.push(m);
-}
-
 storms.push({
-id:nextID++,type,x,z,wind,width,height,forward,direction,
-group,layers,clouds,dust,vortices,age:0
+id:++stormID,type,x,z,w,width,height,movement,direction,
+group,layers,clouds,dust,vortices,seen:false
 });
 }
 
 function clearStorms(){
-storms.forEach(s=>{
+for(const s of storms){
 scene.remove(s.group);
-s.group.traverse(o=>{
-if(o.material)o.material.dispose();
-});
-});
+s.group.traverse(o=>{if(o.material)o.material.dispose()});
+}
 storms.length=0;
 }
 
 function field(x,z){
-let wx=0,wz=0,up=0,max=0,nearest=null;
-let nearestD=Infinity;
-
+let wx=0,wz=0,up=0,max=0,nearest=null,distance=Infinity;
 for(const s of storms){
 const dx=x-s.x,dz=z-s.z;
 const d=Math.hypot(dx,dz);
-const w=s.wind*Math.exp(
--Math.pow(d/Math.max(15,s.width*.85),1.6)
-);
+const w=s.w*Math.exp(-Math.pow(d/Math.max(15,s.width*.8),1.6));
 const a=Math.atan2(dz,dx)+Math.PI*.65;
 wx+=Math.cos(a)*w;
 wz+=Math.sin(a)*w;
 up+=w*Math.exp(-d/Math.max(10,s.width*.4))*.25;
 max=Math.max(max,w);
-if(d<nearestD){nearestD=d;nearest=s}
+if(d<distance){distance=d;nearest=s}
 }
 return {
-x:wx,z:wz,up,
-wind:Math.min(400,Math.max(max,Math.hypot(wx,wz))),
-nearest,distance:nearestD
+x:wx,z:wz,up,nearest,distance,
+wind:Math.min(400,Math.max(max,Math.hypot(wx,wz)))
 };
 }
 
-// DESTRUCTIBLE WORLD
+// BUILDINGS AND TREES
 
 const buildings=[],debris=[],trees=[];
 
-for(let i=0;i<70;i++){
+for(let i=0;i<65;i++){
 const house=new THREE.Group();
 house.position.set(
-(Math.random()<.5?-1:1)*rand(25,260),0,rand(-1800,1800)
+(Math.random()<.5?-1:1)*rand(25,250),0,rand(-1800,1800)
 );
-box(8,5,9,0xb7ac9b,house,0,2.5,0);
-box(1.3,2.4,.1,0x51433a,house,0,1.2,-4.55);
+box(8,5,9,0xb7b0a2,house,0,2.5,0);
+box(1.2,2.3,.1,0x59493c,house,0,1.15,-4.55);
 for(const x of [-2.5,2.5]){
-box(1.4,1.4,.1,0x233c4a,house,x,3,-4.55);
+box(1.3,1.3,.1,0x203b48,house,x,3,-4.55);
 }
-const roof=new THREE.Mesh(
-new THREE.ConeGeometry(6.5,3,4),
-new THREE.MeshStandardMaterial({color:0x58473d})
-);
-roof.position.y=6.5;
+const roof=mesh(new THREE.ConeGeometry(6.5,3,4),
+material(0x594b42),house,0,6.5,0);
 roof.rotation.y=Math.PI/4;
-roof.castShadow=true;
-house.add(roof);
 scene.add(house);
 buildings.push({house,roof,damage:0});
 }
 
-for(let i=0;i<100;i++){
+for(let i=0;i<90;i++){
 const tree=new THREE.Group();
 tree.position.set(
 (Math.random()<.5?-1:1)*rand(15,200),0,rand(-1800,1800)
 );
-box(.5,5,.5,0x584735,tree,0,2.5,0);
-const leaves=new THREE.Mesh(
-new THREE.IcosahedronGeometry(2.8,1),
-new THREE.MeshStandardMaterial({color:0x3b5032})
-);
-leaves.position.y=5.8;
-leaves.castShadow=true;
-tree.add(leaves);
+box(.45,4.8,.45,0x554433,tree,0,2.4,0);
+mesh(new THREE.IcosahedronGeometry(2.6,1),
+material(0x3d5234),tree,0,5.5,0);
 scene.add(tree);
 trees.push(tree);
 }
 
-// RAIN
+// RAIN ENGINE
 
-const rainCount=3000;
-const rainData=new Float32Array(rainCount*6);
+const maxRain=10000;
+const rainArray=new Float32Array(maxRain*6);
 const rainGeo=new THREE.BufferGeometry();
-rainGeo.setAttribute("position",new THREE.BufferAttribute(rainData,3));
+rainGeo.setAttribute("position",
+new THREE.BufferAttribute(rainArray,3));
 
-const rain=new THREE.LineSegments(
-rainGeo,new THREE.LineBasicMaterial({
-color:0xb5c5cf,transparent:true,opacity:.3
-})
-);
+const rain=new THREE.LineSegments(rainGeo,
+new THREE.LineBasicMaterial({
+color:0xc4d4dd,transparent:true,opacity:.3
+}));
 rain.frustumCulled=false;
 scene.add(rain);
 
-const drops=Array.from({length:rainCount},()=>({
+const drops=Array.from({length:maxRain},()=>({
 x:rand(-90,90),y:rand(0,80),z:rand(-90,90)
 }));
 
-// CAREER SAVE
+// AUDIO ENGINE
 
-let save={
-money:0,xp:0,completed:[],achievements:[],
-probes:0,measurements:0,encounters:[],lofts:0
-};
+let audio=null,master=null,windGain=null,engineGain=null,engine=null;
 
-try{
-const old=JSON.parse(localStorage.getItem("SP3DCareer"));
-if(old)save={...save,...old};
-}catch(e){}
+function initAudio(){
+if(audio){audio.resume();return}
+const Audio=window.AudioContext||window.webkitAudioContext;
+if(!Audio)return;
 
-function persist(){
-localStorage.setItem("SP3DCareer",JSON.stringify(save));
+audio=new Audio();
+master=audio.createGain();
+master.connect(audio.destination);
+
+const buffer=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate);
+const data=buffer.getChannelData(0);
+
+let last=0;
+for(let i=0;i<data.length;i++){
+last=(last+Math.random()*.04-.02)/1.02;
+data[i]=last*3;
 }
 
-let noticeTimer=0;
+const source=audio.createBufferSource();
+source.buffer=buffer;
+source.loop=true;
 
-function notify(message){
-$("notice").textContent=message;
-noticeTimer=4;
+const filter=audio.createBiquadFilter();
+filter.type="lowpass";
+filter.frequency.value=450;
+
+windGain=audio.createGain();
+source.connect(filter);
+filter.connect(windGain);
+windGain.connect(master);
+source.start();
+
+engine=audio.createOscillator();
+engine.type="triangle";
+engineGain=audio.createGain();
+engine.connect(engineGain);
+engineGain.connect(master);
+engine.start();
+}
+
+function beep(freq=450){
+if(!audio||$("mute").checked)return;
+const o=audio.createOscillator();
+const g=audio.createGain();
+o.frequency.value=freq;
+g.gain.value=.12;
+o.connect(g);g.connect(master);
+o.start();o.stop(audio.currentTime+.16);
+}
+
+function updateAudio(){
+if(!audio)return;
+master.gain.value=$("mute").checked||paused||!playing?
+0:Number($("volume").value)/100;
+windGain.gain.value=Math.min(.8,.04+wind/350);
+engineGain.gain.value=onFoot?.015:.035+Math.abs(speed)*.002;
+engine.frequency.value=35+Math.abs(speed)*2.2;
+}
+
+// PROBES AND CAREER
+
+const probes=[];
+
+function probeAction(){
+if(!onFoot){
+notify("Exit the vehicle to deploy a probe");return;
+}
+
+const nearby=probes.find(p=>
+p.mesh.position.distanceTo(player.position)<1.5
+);
+
+if(nearby){
+scene.remove(nearby.mesh);
+probes.splice(probes.indexOf(nearby),1);
+notify("Probe retrieved");
+return;
+}
+
+if(probes.length>=12){
+notify("Maximum active probes reached");return;
+}
+
+const p=new THREE.Group();
+p.position.copy(player.position);
+p.position.y=0;
+
+cylinder(.35,.48,.25,0xf08a24,p,0,.15,0);
+cylinder(.035,.035,.75,0x8b9499,p,0,.65,0);
+box(.2,.1,.2,0x20282e,p,0,1.05,0);
+
+scene.add(p);
+probes.push({mesh:p,wind:0,pressure:1013});
+
+if(!sandbox){save.probes++;persist()}
+notify("Research probe deployed");
+beep(650);
 }
 
 const missions=[
-{id:"first",name:"First Encounter",reward:500,
-goal:()=>save.encounters.length>=1},
-{id:"probe",name:"Deploy 3 Research Probes",reward:2500,
-goal:()=>save.probes>=3},
-{id:"research",name:"Collect 100 Wind Measurements",reward:5000,
-goal:()=>save.measurements>=100},
-{id:"outbreak",name:"Track 10 Different Tornadoes",reward:8000,
-goal:()=>save.encounters.length>=10},
-{id:"airborne",name:"Record a Simulated Lofting Event",reward:1500,
-goal:()=>save.lofts>=1}
+["encounter","Locate a tornado",500,()=>save.encounters>=1],
+["probe","Deploy 3 probes",2500,()=>save.probes>=3],
+["research","Collect 100 probe samples",5000,()=>save.samples>=100],
+["outbreak","Track 10 tornadoes",8000,()=>save.encounters>=10],
+["airborne","Record simulated lofting",1500,()=>save.lofts>=1],
+["scientist","Collect 500 samples",15000,()=>save.samples>=500]
 ];
 
-function achievement(id,name,condition){
-if(condition&&!save.achievements.includes(id)){
-save.achievements.push(id);
-notify("ACHIEVEMENT UNLOCKED: "+name);
-persist();
-}
-}
-
-function checkCareer(){
+function checkMissions(){
 if(sandbox)return;
 
-for(const m of missions){
-if(m.goal()&&!save.completed.includes(m.id)){
-save.completed.push(m.id);
-save.money+=m.reward;
-save.xp+=Math.round(m.reward/5);
-notify("MISSION COMPLETE: "+m.name+" +$"+m.reward);
+for(const [id,name,reward,condition] of missions){
+if(condition()&&!save.missions.includes(id)){
+save.missions.push(id);
+save.achievements.push(name);
+save.money+=reward;
+save.xp+=reward/5;
+notify("MISSION COMPLETE +$"+reward);
+beep(800);
 persist();
 }
 }
-
-achievement("observer","Storm Observer",save.encounters.length>=1);
-achievement("airborne","Airborne",save.lofts>=1);
-achievement("scientist","Storm Scientist",save.measurements>=100);
-achievement("hunter","Outbreak Hunter",save.encounters.length>=10);
-achievement("expert","Research Expert",save.completed.length>=5);
 }
 
-function careerPanel(){
-const p=$("career");
-p.innerHTML="<h2>RESEARCH HEADQUARTERS</h2>"+
-"<p>Credits: $"+save.money.toLocaleString()+
-" | XP: "+save.xp+"</p><h3>MISSIONS</h3>";
+function missionPanel(){
+$("missions").innerHTML="<h2>RESEARCH CONTRACTS</h2>"+
+"<p>Money: $"+save.money+" | XP: "+save.xp+"</p>";
 
-for(const m of missions){
-const e=document.createElement("p");
-e.textContent=(save.completed.includes(m.id)?"✓ ":"○ ")+
-m.name+" — $"+m.reward;
-p.appendChild(e);
+for(const [id,name,reward] of missions){
+const p=document.createElement("p");
+p.textContent=(save.missions.includes(id)?"✓ ":"○ ")+name+" — $"+reward;
+$("missions").appendChild(p);
 }
 
-const a=document.createElement("p");
-a.textContent="Achievements unlocked: "+
-save.achievements.join(", ");
-p.appendChild(a);
+const p=document.createElement("p");
+p.textContent="Achievements: "+save.achievements.length;
+$("missions").appendChild(p);
 
-const repair=document.createElement("button");
-repair.textContent="REPAIR & REFUEL — $500";
-repair.onclick=()=>{
-if(sandbox||save.money>=500){
-if(!sandbox)save.money-=500;
-armor=100;fuel=100;
-persist();careerPanel();
-}else notify("Not enough credits");
+const b=document.createElement("button");
+b.textContent="CLOSE";
+b.onclick=()=>hide("missions");
+$("missions").appendChild(b);
+show("missions");
+}
+
+// DEALERSHIP
+
+function spend(cost){
+if(sandbox)return true;
+if(save.money<cost){
+notify("Not enough money");return false;
+}
+save.money-=cost;
+persist();
+return true;
+}
+
+function garagePanel(){
+$("balance").textContent=sandbox?
+"Sandbox: unlimited credits":"Balance: $"+save.money.toLocaleString();
+
+$("garageList").innerHTML="";
+vehicles.forEach((v,i)=>{
+const b=document.createElement("button");
+const owned=save.owned.includes(i);
+
+b.textContent=(selected===i?"✓ ":"")+v.name+
+(owned?" — OWNED":" — $"+v.price.toLocaleString());
+
+b.onclick=()=>{
+if(!owned&&!sandbox){
+if(!spend(v.price))return;
+save.owned.push(i);
+}
+selected=i;
+if(!sandbox)save.selected=i;
+buildCar();
+persist();
+garagePanel();
 };
-p.appendChild(repair);
+$("garageList").appendChild(b);
+});
 
-const close=document.createElement("button");
-close.textContent="CLOSE";
-close.onclick=()=>p.style.display="none";
-p.appendChild(close);
-p.style.display="block";
-}
+$("partList").innerHTML="";
 
-// GAME STATE
+parts.forEach(p=>{
+const b=document.createElement("button");
+b.textContent=p.name+(has(p.id)?" — INSTALLED":" — $"+p.price);
+b.disabled=has(p.id);
 
-let playing=false,sandbox=false;
-let speed=0,heading=0,armor=100,fuel=100;
-let deployed=false,deployment=0;
-let altitude=0,vy=0,slide=0,contact=100;
-let anchorHealth=100,camMode=0,time=0;
-let wind=0,liftRatio=0,sampleTimer=0;
-let airborne=false,quality="Automatic";
-let fps=60,frameCounter=0,fpsTimer=0;
-const keys={},probes=[];
-
-function toggleDeploy(){
-if(Math.abs(speed)<1&&altitude<.2){
-deployed=!deployed;
-}else notify("Stop vehicle before deploying");
-}
-
-function dropProbe(){
-if(!playing)return;
-const p=box(.45,.3,.45,0xff8c22,scene,
-car.position.x,.15,car.position.z);
-probes.push(p);
-if(!sandbox){save.probes++;persist()}
-notify("RESEARCH PROBE DEPLOYED");
-}
-
-function start(mode){
-sandbox=mode;playing=true;
-$("menu").style.display="none";
-$("hud").style.display="block";
-
-body.material.color.set(
-$("vehicle").value==="SCTI 1"?0x294c77:
-$("vehicle").value==="Dominator 2"?0xa32b2d:0x343b43
-);
-
-if(!storms.length){
-spawnStorm("Wedge",90,-260,230,180,220,12,0);
-}
-}
-
-function pause(){
-playing=false;
-$("menu").style.display="flex";
-$("hud").style.display="none";
-}
-
-function toggleLab(){
-$("lab").style.display=
-$("lab").style.display==="block"?"none":"block";
-}
-
-$("start").onclick=()=>start(false);
-$("sandbox").onclick=()=>start(true);
-$("pause").onclick=pause;
-$("deploy").onclick=toggleDeploy;
-$("probe").onclick=dropProbe;
-$("cam").onclick=()=>camMode=(camMode+1)%3;
-$("labButton").onclick=toggleLab;
-$("missionButton").onclick=careerPanel;
-$("careerMenu").onclick=careerPanel;
-$("closeLab").onclick=()=>$("lab").style.display="none";
-$("clear").onclick=clearStorms;
-
-$("wind").oninput=()=>$("windLabel").textContent=$("wind").value;
-$("width").oninput=()=>$("widthLabel").textContent=$("width").value;
-$("quality").onchange=()=>quality=$("quality").value;
-
-$("spawn").onclick=()=>{
-const count=clamp(Number($("count").value)||1,1,100);
-for(let i=0;i<count;i++){
-spawnStorm(
-$("type").value,
-car.position.x+rand(-350,350),
-car.position.z-rand(150,600)-i*60,
-Number($("wind").value),
-Number($("width").value),
-Number($("height").value),
-Number($("forward").value),
-Number($("direction").value)
-);
-}
-$("lab").style.display="none";
-notify(storms.length+" ACTIVE TORNADOES");
+b.onclick=()=>{
+if(!spend(p.price))return;
+if(!save.upgrades[selected])save.upgrades[selected]=[];
+save.upgrades[selected].push(p.id);
+buildCar();
+persist();
+garagePanel();
 };
+$("partList").appendChild(b);
+});
+
+show("garage");
+}
+
+// DEPLOYMENT SYSTEM
+
+function installed(k){
+const v=vehicles[selected];
+if(k==="air")return v.air;
+if(k==="spike")return v.spike||has("spikes");
+return true;
+}
+
+function deploy(k){
+if(onFoot){
+notify("Use deployment controls inside vehicle");return;
+}
+if(!installed(k)){
+notify("Part not installed");return;
+}
+if(Math.abs(speed)>1||altitude>.2){
+notify("Stop before deploying");return;
+}
+target[k]=target[k]?0:1;
+beep(250);
+}
+
+function deployAll(){
+if(onFoot||Math.abs(speed)>1||altitude>.2)return;
+const down=Object.keys(target).some(k=>installed(k)&&!target[k]);
+Object.keys(target).forEach(k=>{
+target[k]=installed(k)&&down?1:0;
+});
+beep(300);
+}
+
+function updateDeployment(dt){
+for(const k of Object.keys(target)){
+deployment[k]+=(target[k]-deployment[k])*Math.min(1,dt*2);
+}
+
+chassis.position.y=-deployment.air*.34;
+
+frontFlap.rotation.x=-deployment.front*.95;
+rearFlap.rotation.x=deployment.rear*.95;
+
+sideFlaps.forEach((s,i)=>{
+s.rotation.z=(i===0?-1:1)*(1-deployment.side)*1.1;
+});
+
+spikeMeshes.forEach(s=>{
+s.visible=installed("spike");
+s.position.y=1.2-deployment.spike*.7;
+});
+
+const names={
+air:"AIRBAGS [B]",spike:"SPIKES [X]",
+front:"FRONT FLAP [F]",rear:"REAR FLAP [R]",
+side:"SIDE SKIRTS [K]"
+};
+
+for(const k of Object.keys(names)){
+$(k).textContent=names[k]+" "+
+(!installed(k)?"N/A":Math.round(deployment[k]*100)+"%");
+$(k).style.background=target[k]?"#26593e":"#263640";
+}
+}
+
+// INPUT
+
+const keys={};
+let mouseLook=false;
 
 document.addEventListener("keydown",e=>{
 if(["INPUT","SELECT"].includes(e.target.tagName))return;
 const k=e.key.toLowerCase();
 keys[k]=true;
 if(e.repeat)return;
-if(k==="g")toggleDeploy();
-if(k==="p")dropProbe();
-if(k==="c")camMode=(camMode+1)%3;
-if(k==="t")toggleLab();
-if(k==="m")careerPanel();
-if(k==="escape")pause();
+
+if(k==="escape"){
+if(playing)setPause(!paused);
+return;
+}
+
+if(!playing||paused)return;
+
+if(k==="e")enterExit();
+if(k==="p")probeAction();
+if(k==="c")cam=(cam+1)%3;
+if(k==="b")deploy("air");
+if(k==="x")deploy("spike");
+if(k==="f")deploy("front");
+if(k==="r")deploy("rear");
+if(k==="k")deploy("side");
+if(k==="g")deployAll();
+if(k==="t")openLab();
+if(k===" ")jumpRequest=true;
+if(k==="h")headlights.forEach(l=>l.visible=!l.visible);
 });
 
-document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+document.addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
 window.addEventListener("blur",()=>{
 Object.keys(keys).forEach(k=>keys[k]=false);
+});
+
+renderer.domElement.addEventListener("mousedown",()=>{
+mouseLook=true;
+});
+
+window.addEventListener("mouseup",()=>mouseLook=false);
+
+window.addEventListener("mousemove",e=>{
+if(mouseLook&&onFoot&&!paused){
+playerHeading-=e.movementX*.004;
+}
 });
 
 document.querySelectorAll("[data-key]").forEach(b=>{
 const k=b.dataset.key;
 b.onpointerdown=e=>{
-b.setPointerCapture(e.pointerId);keys[k]=true;
+b.setPointerCapture(e.pointerId);
+keys[k]=true;
 };
 b.onpointerup=b.onpointercancel=()=>keys[k]=false;
 });
 
-// SIMULATION
+$("jump").onclick=()=>jumpRequest=true;
+$("sprint").onclick=()=>sprint=!sprint;
 
-function update(dt){
-time+=dt;
-noticeTimer-=dt;
-if(noticeTimer<0)$("notice").textContent="";
+for(const k of Object.keys(target)){
+$(k).onclick=()=>deploy(k);
+}
+$("all").onclick=deployAll;
+$("enter").onclick=enterExit;
+$("probe").onclick=probeAction;
+$("camera").onclick=()=>cam=(cam+1)%3;
 
-const model=$("vehicle").value;
-const mass=model==="TIV 2"?6500:model==="SCTI V"?5800:3800;
-const hasSpikes=!["SCTI 1","SCTI 2"].includes(model);
+// MENUS
 
-deployment+=((deployed?1:0)-deployment)*Math.min(1,dt*2);
+function start(mode){
+sandbox=mode;
+playing=true;paused=false;
+hide("menu");hide("pause");show("hud");
+initAudio();
 
-chassis.position.y=model==="TIV 2"?0:-deployment*.35;
-skirts.forEach(s=>s.position.y=.85-deployment*.5);
-spikes.forEach(s=>{
-s.visible=hasSpikes;
-s.position.y=.8-deployment*.75;
-});
-
-if(!deployed&&altitude<.1&&fuel>0&&armor>0){
-if(keys.w||keys.arrowup)speed+=dt*9;
-if(keys.s||keys.arrowdown)speed-=dt*8;
+if(!storms.length){
+spawnStorm("Wedge",100,-300,230,180,250,12,0,.9);
+}
 }
 
-speed*=Math.exp(-dt*(deployed?5:.4));
-speed=clamp(speed,-12,40);
+function setPause(value){
+paused=value;
+Object.keys(keys).forEach(k=>keys[k]=false);
+if(value)show("pause");
+else{
+hide("pause");
+["settings","garage","missions","lab"].forEach(hide);
+}
+updateAudio();
+}
 
-if(keys.a||keys.arrowleft)heading+=dt*1.2;
-if(keys.d||keys.arrowright)heading-=dt*1.2;
+function openLab(){
+setPause(true);
+hide("pause");
+show("lab");
+}
+
+$("careerStart").onclick=()=>start(false);
+$("sandboxStart").onclick=()=>start(true);
+$("pauseOpen").onclick=()=>setPause(true);
+$("resume").onclick=()=>setPause(false);
+$("labOpen").onclick=openLab;
+$("labClose").onclick=()=>setPause(false);
+
+$("mainMenu").onclick=()=>{
+playing=false;paused=false;
+hide("pause");hide("hud");show("menu");
+persist();updateAudio();
+};
+
+$("garageStart").onclick=garagePanel;
+$("garagePause").onclick=garagePanel;
+$("garageClose").onclick=()=>hide("garage");
+
+$("paintApply").onclick=()=>{
+save.paints[selected]=$("paint").value;
+buildCar();persist();
+};
+
+$("repair").onclick=()=>{
+if(spend(500)){
+armor=100;fuel=100;anchorHealth=100;
+garagePanel();notify("Vehicle repaired");
+}
+};
+
+$("settingsStart").onclick=()=>show("settings");
+$("settingsPause").onclick=()=>show("settings");
+
+$("settingsClose").onclick=()=>{
+const settings={};
+for(const id of ["quality","volume","fov","mute","auto","shake"]){
+settings[id]=$(id).type==="checkbox"?$(id).checked:$(id).value;
+}
+localStorage.setItem("SP3DSettings",JSON.stringify(settings));
+hide("settings");
+};
+
+try{
+const settings=JSON.parse(localStorage.getItem("SP3DSettings"));
+if(settings){
+for(const id in settings){
+if(!$(id))continue;
+if($(id).type==="checkbox")$(id).checked=settings[id];
+else $(id).value=settings[id];
+}
+}else $("quality").value="High";
+}catch(e){}
+
+$("fullscreen").onclick=()=>{
+if(document.fullscreenElement)document.exitFullscreen();
+else document.documentElement.requestFullscreen?.();
+};
+
+$("missionsOpen").onclick=missionPanel;
+$("saveGame").onclick=()=>{persist();notify("Career saved")};
+
+$("spawn").onclick=()=>{
+const count=number("count",1,100);
+for(let i=0;i<count;i++){
+spawnStorm(
+$("type").value,
+car.position.x+rand(-300,300),
+car.position.z-rand(150,500)-i*65,
+number("wind",30,350),
+number("width",10,1500),
+number("height",80,800),
+number("movement",0,100),
+number("direction",0,359),
+number("opacity",10,100)/100
+);
+}
+setPause(false);
+notify(storms.length+" active tornadoes");
+};
+
+$("clear").onclick=clearStorms;
+
+// VEHICLE PHYSICS
+
+let airborne=false;
+let sampleTimer=0;
+let fps=60;
+
+function updateVehicle(dt){
+updateDeployment(dt);
+
+const v=vehicles[selected];
+const mass=v.mass+
+(has("armor")?450:0)+
+(has("heavy")?850:0)+
+(has("ballast")?1000:0);
+
+const protection=(
+deployment.front+deployment.rear+deployment.side
+)/3;
+
+const deployed=Object.values(target).some(n=>n>0);
+
+if(!onFoot&&!deployed&&altitude<.1&&fuel>0&&armor>0){
+if(keys.w)speed+=dt*9;
+if(keys.s)speed-=dt*8;
+if(keys.a)heading+=dt*1.25;
+if(keys.d)heading-=dt*1.25;
+}
+
+speed*=Math.exp(-dt*(deployed||onFoot?5:.4));
+speed=clamp(speed,-12,42);
 
 car.rotation.y=heading;
 car.position.x-=Math.sin(heading)*speed*dt;
@@ -846,33 +1418,28 @@ car.position.z-=Math.cos(heading)*speed*dt;
 const f=field(car.position.x,car.position.z);
 wind=f.wind;
 
-const gust=wind*(1+.16*Math.sin(time*7));
-const ms=gust*.44704;
+const ms=wind*(1+.14*Math.sin(time*7))*.44704;
 const pressure=.5*1.225*ms*ms;
 
-let anchor=hasSpikes?
-deployment*18000*anchorHealth/100:0;
+const anchor=installed("spike")?
+deployment.spike*(has("spikes")?25000:18000)*anchorHealth/100:0;
 
-const drag=pressure*(8-deployment*2);
-
-if(drag>mass*9.81*.45+anchor&&deployment>.9){
-anchorHealth=clamp(anchorHealth-dt*8,0,100);
-}
-
-const lift=pressure*(12-deployment*6)+
-f.up*f.up*2;
+const drag=pressure*(9-protection*3);
+const lift=pressure*(12-protection*5-deployment.air*2)+f.up*f.up*2;
 
 liftRatio=lift/(mass*9.81+anchor);
 
-contact=clamp(100*(1-liftRatio),0,100);
+const traction=mass*9.81*.5*Math.max(0,1-liftRatio)+anchor;
 
-const traction=mass*9.81*.5*(contact/100)+anchor;
+if(drag>traction&&deployment.spike>.8){
+anchorHealth=clamp(anchorHealth-dt*6,0,100);
+}
+
 slide+=(Math.max(0,drag-traction)/mass-slide)*dt*2;
 
-const direction=Math.atan2(f.z,f.x);
-
-car.position.x+=Math.cos(direction)*slide*dt;
-car.position.z+=Math.sin(direction)*slide*dt;
+const a=Math.atan2(f.z,f.x);
+car.position.x+=Math.cos(a)*slide*dt;
+car.position.z+=Math.sin(a)*slide*dt;
 
 if(liftRatio>1||altitude>0){
 vy+=(lift-mass*9.81-anchor)/mass*dt;
@@ -889,9 +1456,8 @@ altitude=Math.min(altitude,150);
 car.position.y=altitude;
 
 if(altitude>.3){
-contact=0;
-car.rotation.x+=dt*1.2;
-car.rotation.z+=dt*1.7;
+car.rotation.x+=dt*1.3;
+car.rotation.z+=dt*1.8;
 
 if(!airborne&&!sandbox){
 save.lofts++;persist();
@@ -903,69 +1469,151 @@ car.rotation.x*=Math.exp(-dt*3);
 car.rotation.z*=Math.exp(-dt*3);
 }
 
-armor=clamp(armor-Math.max(0,wind-110)*dt*.008,0,100);
+armor=clamp(armor-Math.max(0,wind-110)*dt*
+(has("heavy")?.003:.008),0,100);
+
 fuel=clamp(fuel-Math.abs(speed)*dt*.001,0,100);
-wheels.forEach(w=>w.rotation.x+=speed*dt/.56);
+wheels.forEach(w=>w.rotation.x+=speed*dt/.58);
 
-// Independent storm movement and graphics
+door.rotation.y=onFoot?-.65:0;
+}
 
-let q=quality;
-if(q==="Automatic")q=fps<25?"Low":fps<40?"Medium":"High";
+// ON-FOOT MOVEMENT
 
-for(const s of storms){
-s.age+=dt;
-const a=s.direction*Math.PI/180;
-s.x+=Math.sin(a)*s.forward*.44704*dt;
-s.z-=Math.cos(a)*s.forward*.44704*dt;
-s.group.position.set(s.x,0,s.z);
+function updatePlayer(dt){
+if(!onFoot)return;
 
-const distance=Math.hypot(
-s.x-car.position.x,s.z-car.position.z
-);
+if(keys.a)playerHeading+=dt*2;
+if(keys.d)playerHeading-=dt*2;
 
-const detailed=distance<1000&&q!=="Low";
-s.group.visible=distance<4500;
+walking=!!(keys.w||keys.s);
+const velocity=(keys.shift||sprint?7:3.5)*
+(keys.control?.5:1);
 
-s.layers.forEach((m,i)=>{
-m.visible=i===0||detailed;
-m.material.uniforms.t.value=time+i*.2;
-m.material.uniforms.spin.value=s.wind*.007;
-m.material.uniforms.alpha.value=
-s.type==="Rain Wrapped"?.85:.72;
-});
+const move=(keys.w?1:0)-(keys.s?1:0);
 
-s.clouds.forEach((c,i)=>{
-c.visible=detailed||i<5;
-const a=i*2.4+time*.035;
-const r=50+i*18;
-c.position.set(
-Math.cos(a)*r,s.height+Math.sin(i)*20,
-Math.sin(a)*r
-);
-});
+player.position.x-=Math.sin(playerHeading)*move*velocity*dt;
+player.position.z-=Math.cos(playerHeading)*move*velocity*dt;
 
-s.dust.forEach((d,i)=>{
-d.visible=detailed||i<5;
-const a=i*.7+time*.8;
-d.position.set(
-Math.cos(a)*s.width*.5,8+Math.sin(i)*4,
-Math.sin(a)*s.width*.5
-);
-});
+const f=field(player.position.x,player.position.z);
+const drift=Math.max(0,f.wind-40)*.015;
+const a=Math.atan2(f.z,f.x);
 
-s.vortices.forEach((v,i)=>{
-v.visible=detailed;
-const a=time+i*6.28/s.vortices.length;
-v.position.set(
-Math.cos(a)*s.width*.35,0,
-Math.sin(a)*s.width*.35
-);
-v.material.uniforms.t.value=time*2;
+player.position.x+=Math.cos(a)*drift*dt;
+player.position.z+=Math.sin(a)*drift*dt;
+
+if(jumpRequest&&player.position.y<=.01)playerVY=4;
+jumpRequest=false;
+
+playerVY-=9.81*dt;
+player.position.y+=playerVY*dt;
+
+if(player.position.y<0){
+player.position.y=0;playerVY=0;
+}
+
+player.rotation.y=playerHeading;
+player.scale.y=keys.control?.75:1;
+
+limbs.forEach((l,i)=>{
+const swing=walking?Math.sin(time*10+i*Math.PI)*.65:0;
+l.leg.rotation.x=swing;
+l.arm.rotation.x=-swing;
 });
 }
 
-// Environmental destruction
+// WEATHER UPDATE
 
+const presets=["Potato","Low","Medium","High","Ultra","Extreme"];
+
+function qualityLevel(){
+let q=presets.indexOf($("quality").value);
+if(q<0)q=3;
+if($("auto").checked&&fps<24)q=Math.min(q,1);
+else if($("auto").checked&&fps<38)q=Math.min(q,2);
+return q;
+}
+
+function updateWeather(dt){
+const q=qualityLevel();
+const origin=onFoot?player.position:car.position;
+
+for(const s of storms){
+const a=s.direction*Math.PI/180;
+s.x+=Math.sin(a)*s.movement*.44704*dt;
+s.z-=Math.cos(a)*s.movement*.44704*dt;
+s.group.position.set(s.x,0,s.z);
+
+const distance=Math.hypot(s.x-origin.x,s.z-origin.z);
+s.group.visible=distance<1500+q*700;
+
+s.layers.forEach((m,i)=>{
+m.visible=i===0||(q>=3&&distance<1500);
+m.material.uniforms.t.value=time+i*.2;
+});
+
+s.clouds.forEach((c,i)=>{
+c.visible=i<5+q*3;
+const a=i*2.4+time*.035;
+const r=45+i*17;
+c.position.set(Math.cos(a)*r,s.height+Math.sin(i)*20,Math.sin(a)*r);
+});
+
+s.dust.forEach((d,i)=>{
+d.visible=i<3+q*3;
+const a=i*.7+time*.8;
+d.position.set(Math.cos(a)*s.width*.5,8+Math.sin(i)*4,
+Math.sin(a)*s.width*.5);
+});
+
+s.vortices.forEach((v,i)=>{
+v.visible=q>=2;
+const a=time+i*6.28/s.vortices.length;
+v.position.set(Math.cos(a)*s.width*.35,0,Math.sin(a)*s.width*.35);
+v.material.uniforms.t.value=time*2;
+});
+
+if(!sandbox&&!s.seen&&distance<400){
+s.seen=true;save.encounters++;
+}
+}
+
+const f=field(origin.x,origin.z);
+scene.fog.density=.0008+f.wind*.000035;
+
+const n=[250,700,1800,3500,6500,10000][q];
+rainGeo.setDrawRange(0,n*2);
+rain.visible=storms.length>0;
+
+for(let i=0;i<n;i++){
+const d=drops[i];
+d.y-=dt*30;
+d.x+=dt*f.x*.025;
+if(d.y<0)d.y=80;
+if(d.x>90)d.x=-90;
+if(d.x<-90)d.x=90;
+
+const j=i*6;
+rainArray[j]=origin.x+d.x;
+rainArray[j+1]=d.y;
+rainArray[j+2]=origin.z+d.z;
+rainArray[j+3]=rainArray[j]+f.x*.006;
+rainArray[j+4]=d.y+1.5;
+rainArray[j+5]=rainArray[j+2]+f.z*.006;
+}
+rainGeo.attributes.position.needsUpdate=true;
+
+if(Math.random()<dt*.08&&storms.length){
+renderer.toneMappingExposure=2.1;
+}
+renderer.toneMappingExposure+=(1-renderer.toneMappingExposure)*dt*5;
+
+renderer.shadowMap.enabled=q>=2;
+}
+
+// DAMAGE ENGINE
+
+function updateDamage(dt){
 for(const b of buildings){
 const w=field(b.house.position.x,b.house.position.z).wind;
 b.damage+=Math.max(0,w-100)*dt*.15;
@@ -973,20 +1621,20 @@ b.damage+=Math.max(0,w-100)*dt*.15;
 if(b.damage>60&&b.roof.parent===b.house){
 scene.attach(b.roof);
 debris.push({
-mesh:b.roof,v:new THREE.Vector3(rand(-8,8),15,rand(-8,8))
+mesh:b.roof,
+v:new THREE.Vector3(rand(-10,10),15,rand(-10,10))
 });
 }
+
 if(b.damage>150)b.house.scale.y=.2;
 }
 
 for(const d of debris){
-d.v.y-=dt*5;
+if(d.mesh.position.y<=.5)continue;
+d.v.y-=dt*6;
 d.mesh.position.addScaledVector(d.v,dt);
-if(d.mesh.position.y>.5)d.mesh.rotation.x+=dt;
-else{
-d.mesh.position.y=.5;
-d.v.set(0,0,0);
-}
+d.mesh.rotation.x+=dt;
+if(d.mesh.position.y<.5)d.mesh.position.y=.5;
 }
 
 for(const tree of trees){
@@ -994,166 +1642,197 @@ const w=field(tree.position.x,tree.position.z).wind;
 tree.rotation.z=w>170?1.4:
 Math.sin(time*3+tree.position.x)*Math.min(.4,w/300);
 }
-
-// Weather visibility and rain
-
-scene.fog.density=.0008+Math.min(.012,wind*.000035);
-
-const n=q==="Low"?500:q==="Medium"?1500:3000;
-rainGeo.setDrawRange(0,n*2);
-
-for(let i=0;i<n;i++){
-const d=drops[i];
-d.y-=dt*30;
-d.x+=dt*f.x*.03;
-if(d.y<0)d.y=80;
-if(d.x>90)d.x=-90;
-if(d.x<-90)d.x=90;
-
-const j=i*6;
-rainData[j]=car.position.x+d.x;
-rainData[j+1]=d.y;
-rainData[j+2]=car.position.z+d.z;
-rainData[j+3]=rainData[j]+f.x*.006;
-rainData[j+4]=d.y+1.4;
-rainData[j+5]=rainData[j+2]+f.z*.006;
-}
-rainGeo.attributes.position.needsUpdate=true;
-rain.visible=storms.length>0;
-
-grass.count=q==="Low"?1000:q==="Medium"?3000:6000;
-
-if(Math.random()<dt*.1){
-renderer.toneMappingExposure=1.8;
-}
-renderer.toneMappingExposure+=(1-renderer.toneMappingExposure)*dt*5;
-
-// Career objectives
-
-sampleTimer+=dt;
-if(sampleTimer>1){
-sampleTimer=0;
-
-if(!sandbox){
-if(f.nearest&&f.distance<400){
-const id=f.nearest.id;
-if(!save.encounters.includes(id))save.encounters.push(id);
-}
-for(const p of probes){
-if(field(p.position.x,p.position.z).wind>40){
-save.measurements++;
-}
-}
-persist();
-checkCareer();
-}
 }
 
-updateHUD();
-}
-
-// CAMERA
+// CAMERA SYSTEM
 
 function updateCamera(dt){
-const target=new THREE.Vector3();
+const pos=onFoot?player.position:car.position;
+const angle=onFoot?playerHeading:heading;
+const inside=cam===1&&!onFoot;
+const firstPerson=cam===1&&onFoot;
 
-if(camMode===0){
-target.set(
-car.position.x+Math.sin(heading)*15,
-altitude+7,
-car.position.z+Math.cos(heading)*15
-);
-}else if(camMode===1){
-target.set(car.position.x,altitude+2.6,car.position.z);
+exterior.visible=!inside;
+cabin.visible=inside;
+player.visible=onFoot&&!firstPerson;
+
+if(inside)show("cockpit");
+else hide("cockpit");
+
+const destination=new THREE.Vector3();
+
+if(inside){
+destination.set(-.6,1.95,-.15);
+car.localToWorld(destination);
+destination.y+=chassis.position.y;
+}else if(firstPerson){
+destination.set(pos.x,pos.y+1.7,pos.z);
 }else{
-target.set(car.position.x+35,altitude+35,car.position.z+35);
-}
-
-const shake=Math.max(0,wind-30)*.005;
-target.x+=Math.sin(time*43)*shake;
-target.y+=Math.cos(time*37)*shake;
-
-camera.position.lerp(target,Math.min(1,dt*7));
-
-if(camMode===1){
-camera.lookAt(
-car.position.x-Math.sin(heading)*50,
-altitude+2,
-car.position.z-Math.cos(heading)*50
+const distance=cam===2?28:onFoot?5:13;
+destination.set(
+pos.x+Math.sin(angle)*distance,
+pos.y+(cam===2?22:onFoot?3:6),
+pos.z+Math.cos(angle)*distance
 );
-}else camera.lookAt(car.position.x,altitude+2,car.position.z);
-
-sun.position.set(car.position.x+80,150,car.position.z+40);
-sun.target.position.copy(car.position);
 }
 
-// HUD AND RADAR
+if($("shake").checked){
+const shake=Math.max(0,wind-35)*.004;
+destination.x+=Math.sin(time*43)*shake;
+destination.y+=Math.cos(time*39)*shake;
+}
 
-const rc=$("radar").getContext("2d");
+camera.position.lerp(destination,Math.min(1,dt*10));
+
+if(inside||firstPerson){
+camera.lookAt(
+pos.x-Math.sin(angle)*50,
+pos.y+(inside?1.9:1.7),
+pos.z-Math.cos(angle)*50
+);
+}else{
+camera.lookAt(pos.x,pos.y+1.5,pos.z);
+}
+
+camera.fov=Number($("fov").value);
+camera.updateProjectionMatrix();
+
+sun.position.set(pos.x+60,120,pos.z+40);
+sun.target.position.copy(pos);
+}
+
+// RADAR AND HUD
+
+const radar=$("radar").getContext("2d");
 
 function updateHUD(){
+const pos=onFoot?player.position:car.position;
+const local=field(pos.x,pos.z);
+
 $("stats").innerHTML=
-"WIND: "+Math.round(wind)+" mph<br>"+
+vehicles[selected].name+"<br>"+
+(onFoot?"ON FOOT":"DRIVING")+"<br>"+
+"WIND: "+Math.round(local.wind)+" mph<br>"+
 "SPEED: "+Math.round(Math.abs(speed)*2.237)+" mph<br>"+
 "ALTITUDE: "+altitude.toFixed(1)+" m<br>"+
-"CONTACT: "+Math.round(contact)+"%<br>"+
 "ARMOR: "+Math.round(armor)+"%<br>"+
 "ANCHORS: "+Math.round(anchorHealth)+"%<br>"+
 "FUEL: "+Math.round(fuel)+"%<br>"+
 "STORMS: "+storms.length+"<br>"+
-"CREDITS: "+(sandbox?"Unlimited":"$"+save.money)+"<br>"+
+"PROBES: "+probes.length+"<br>"+
+"MONEY: "+(sandbox?"Unlimited":"$"+save.money)+"<br>"+
 "FPS: "+Math.round(fps);
 
 $("warning").textContent=
-altitude>.3?"VEHICLE LOFTED!":
-liftRatio>.8?"⚠ LOFTING WARNING":
-slide>.6?"⚠ SLIDING WARNING":"";
+altitude>.3?"VEHICLE LOFTED":
+liftRatio>.8?"LOFTING WARNING":
+slide>.6?"SLIDING WARNING":
+onFoot&&local.wind>60?"HIGH WIND WARNING":"";
 
-rc.fillStyle="#08171d";
-rc.fillRect(0,0,150,150);
-rc.strokeStyle="#78949a55";
+$("dash").textContent=
+Math.round(Math.abs(speed)*2.237)+" MPH | "+
+Math.round(wind)+" MPH WIND | "+
+Math.round(fuel)+"% FUEL";
+
+radar.fillStyle="#09191e";
+radar.fillRect(0,0,150,150);
+radar.strokeStyle="#728b8d66";
 
 for(let r=25;r<=75;r+=25){
-rc.beginPath();
-rc.arc(75,75,r,0,Math.PI*2);
-rc.stroke();
+radar.beginPath();
+radar.arc(75,75,r,0,Math.PI*2);
+radar.stroke();
 }
 
 for(const s of storms){
-const x=75+(s.x-car.position.x)*.08;
-const y=75+(s.z-car.position.z)*.08;
+const x=75+(s.x-pos.x)*.08;
+const y=75+(s.z-pos.z)*.08;
 
 for(let r=18;r>0;r-=5){
-rc.fillStyle=r>12?"#367e45":r>7?"#d4bd36":"#bd3434";
-rc.beginPath();
-rc.arc(x,y,r,0,Math.PI*2);
-rc.fill();
+radar.fillStyle=r>12?"#327c46":r>7?"#d1b537":"#c43a36";
+radar.beginPath();
+radar.arc(x,y,r,0,Math.PI*2);
+radar.fill();
 }
 }
 
-rc.fillStyle="white";
-rc.beginPath();
-rc.arc(75,75,3,0,Math.PI*2);
-rc.fill();
+for(const p of probes){
+radar.fillStyle="#46d9ff";
+radar.fillRect(
+75+(p.mesh.position.x-pos.x)*.08,
+75+(p.mesh.position.z-pos.z)*.08,4,4
+);
+}
+
+radar.fillStyle="white";
+radar.beginPath();
+radar.arc(75,75,3,0,Math.PI*2);
+radar.fill();
+}
+
+// MAIN SIMULATION LOOP
+
+function update(dt){
+time+=dt;
+messageTime-=dt;
+
+if(messageTime<0)$("message").textContent="";
+
+updateVehicle(dt);
+updatePlayer(dt);
+updateWeather(dt);
+updateDamage(dt);
+
+sampleTimer+=dt;
+
+if(sampleTimer>=1){
+sampleTimer=0;
+
+for(const p of probes){
+const f=field(p.mesh.position.x,p.mesh.position.z);
+p.wind=f.wind;
+p.pressure=1013-f.wind*.2;
+
+if(!sandbox&&f.wind>40){
+save.samples++;
+}
+}
+
+checkMissions();
+persist();
+}
+
+updateHUD();
+updateAudio();
 }
 
 let last=performance.now();
+let frames=0,elapsed=0;
 
 function loop(now){
 requestAnimationFrame(loop);
+
 const raw=(now-last)/1000;
 const dt=Math.min(raw,.05);
 last=now;
 
-frameCounter++;
-fpsTimer+=raw;
-if(fpsTimer>=1){
-fps=frameCounter/fpsTimer;
-frameCounter=0;fpsTimer=0;
+frames++;elapsed+=raw;
+
+if(elapsed>=1){
+fps=frames/elapsed;
+frames=0;elapsed=0;
 }
 
-if(playing)update(dt);
+if(playing&&!paused){
+update(dt);
 updateCamera(dt);
+}else if(!playing){
+camera.position.set(
+car.position.x+10,car.position.y+5,car.position.z+12
+);
+camera.lookAt(car.position.x,1.2,car.position.z);
+}
+
 renderer.render(scene,camera);
 }
 
@@ -1163,9 +1842,10 @@ camera.updateProjectionMatrix();
 renderer.setSize(innerWidth,innerHeight);
 });
 
-camera.position.set(15,8,20);
 $("loading").textContent="ENGINE READY";
+camera.position.set(10,5,12);
 requestAnimationFrame(loop);
+
 </script>
 </body>
 </html>
