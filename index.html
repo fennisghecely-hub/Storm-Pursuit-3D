@@ -1,0 +1,950 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Storm Pursuit 3D</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #151d24;
+    color: white;
+    font-family: Arial, sans-serif;
+    touch-action: none;
+}
+canvas { display: block; }
+#menu {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: linear-gradient(110deg,#101820f5,#10182088);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+h1 {
+    font-size: clamp(30px,7vw,65px);
+    letter-spacing: 5px;
+    margin: 10px;
+}
+button, select {
+    background: #243745;
+    color: white;
+    border: 1px solid #82949f;
+    border-radius: 5px;
+    padding: 13px 20px;
+    margin: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+#hud {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+#data {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    padding: 12px;
+    background: #101820d9;
+    border: 1px solid #75828a;
+    font: 13px monospace;
+    line-height: 1.7;
+}
+#radar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: #08151b;
+    border: 1px solid #82949f;
+}
+#warning {
+    position: absolute;
+    top: 20%;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    font-size: clamp(20px,4vw,36px);
+    text-shadow: 0 2px 8px black;
+}
+#touch {
+    position: fixed;
+    bottom: 12px;
+    left: 0;
+    width: 100%;
+    display: none;
+    justify-content: space-between;
+    z-index: 10;
+}
+#touch button {
+    min-width: 48px;
+    padding: 12px;
+    background: #152632cc;
+    touch-action: none;
+}
+#pause {
+    position: fixed;
+    top: 180px;
+    left: 10px;
+    display: none;
+    z-index: 11;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+    <h1>STORM PURSUIT</h1>
+    <p>3D REALISM EDITION</p>
+    <p>PRE-ALPHA 0.1</p>
+
+    <select id="vehicle">
+        <option>SCTI 1</option>
+        <option>SCTI 2</option>
+        <option>SCTI V</option>
+        <option>TIV 2</option>
+        <option>Dominator 2</option>
+        <option>Dominator 3</option>
+    </select>
+
+    <button id="start">START CHASING</button>
+    <button id="sandbox">WEATHER SANDBOX</button>
+    <p>WASD • G Deploy • C Camera • P Probe</p>
+    <p id="loading">Loading 3D engine...</p>
+</div>
+
+<div id="hud">
+    <canvas id="radar" width="150" height="150"></canvas>
+    <div id="data"></div>
+    <div id="warning"></div>
+</div>
+
+<button id="pause">MENU</button>
+
+<div id="touch">
+    <div>
+        <button data-key="a">◀</button>
+        <button data-key="w">▲</button>
+        <button data-key="s">▼</button>
+        <button data-key="d">▶</button>
+    </div>
+    <div>
+        <button id="deploy">DEPLOY</button>
+        <button id="camera">CAM</button>
+        <button id="probe">PROBE</button>
+    </div>
+</div>
+
+<script type="module">
+
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x68747b);
+scene.fog = new THREE.FogExp2(0x68747b,0.0015);
+
+const camera = new THREE.PerspectiveCamera(
+    65,innerWidth/innerHeight,0.1,5000
+);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias:true
+});
+
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(
+    Math.min(devicePixelRatio,1.5)
+);
+
+renderer.shadowMap.enabled = true;
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(
+    0xc4d4df,0x474b37,2
+));
+
+const sun = new THREE.DirectionalLight(
+    0xe0e7ef,1.5
+);
+
+sun.position.set(100,200,80);
+sun.castShadow = true;
+scene.add(sun);
+
+const clamp = (v,a,b) =>
+    Math.max(a,Math.min(b,v));
+
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(10000,10000),
+    new THREE.MeshStandardMaterial({
+        color:0x536445,
+        roughness:1
+    })
+);
+
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function box(w,h,d,color,parent,x,y,z){
+    const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w,h,d),
+        new THREE.MeshStandardMaterial({
+            color,
+            roughness:.75
+        })
+    );
+
+    m.position.set(x,y,z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+
+    return m;
+}
+
+// HIGHWAY
+
+box(13,.04,8000,0x30353a,scene,0,.02,0);
+
+for(let i=-150;i<150;i++){
+    box(
+        .16,.025,5,0xd4bb62,
+        scene,0,.06,i*25
+    );
+}
+
+// VEHICLE
+
+const car = new THREE.Group();
+scene.add(car);
+
+const chassis = new THREE.Group();
+car.add(chassis);
+
+const body = box(
+    2.7,1.05,5.5,
+    0x292f36,chassis,0,1.05,0
+);
+
+box(
+    2.1,.85,2.7,
+    0x343d44,chassis,0,1.9,-.2
+);
+
+box(
+    1.9,.45,.12,
+    0x172c39,chassis,0,1.95,-1.58
+);
+
+box(
+    2.75,.14,5.4,
+    0xa82329,chassis,0,1.15,0
+);
+
+const wheels = [];
+
+for(const x of [-1.35,1.35]){
+    for(const z of [-1.7,1.7]){
+        const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(
+                .56,.56,.42,20
+            ),
+            new THREE.MeshStandardMaterial({
+                color:0x111417
+            })
+        );
+
+        wheel.rotation.z = Math.PI/2;
+        wheel.position.set(x,.56,z);
+
+        car.add(wheel);
+        wheels.push(wheel);
+    }
+}
+
+const skirts = [];
+
+for(const x of [-1.48,1.48]){
+    skirts.push(box(
+        .15,.65,5.3,
+        0x454b51,chassis,x,.85,0
+    ));
+}
+
+for(const z of [-2.85,2.85]){
+    skirts.push(box(
+        2.9,.65,.15,
+        0x454b51,chassis,0,.85,z
+    ));
+}
+
+const spikes = [];
+
+for(const x of [-1.1,1.1]){
+    for(const z of [-2.2,2.2]){
+        spikes.push(box(
+            .14,.8,.14,
+            0xb12525,chassis,x,.8,z
+        ));
+    }
+}
+
+const storm = {
+    x:90,
+    z:-220,
+    wind:195,
+    radius:65,
+    direction:1
+};
+
+// 3D TORNADO
+
+const particleCount = 7000;
+
+const positions = new Float32Array(
+    particleCount*3
+);
+
+const seeds = [];
+
+for(let i=0;i<particleCount;i++){
+    seeds.push({
+        angle:Math.random()*Math.PI*2,
+        height:Math.random(),
+        radius:Math.sqrt(Math.random()),
+        speed:.4+Math.random()*1.2
+    });
+}
+
+const geometry = new THREE.BufferGeometry();
+
+geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(positions,3)
+);
+
+const textureCanvas =
+    document.createElement("canvas");
+
+textureCanvas.width=64;
+textureCanvas.height=64;
+
+const tc=textureCanvas.getContext("2d");
+
+const gradient=tc.createRadialGradient(
+    32,32,0,32,32,32
+);
+
+gradient.addColorStop(0,"rgba(255,255,255,1)");
+gradient.addColorStop(.4,"rgba(255,255,255,.6)");
+gradient.addColorStop(1,"rgba(255,255,255,0)");
+
+tc.fillStyle=gradient;
+tc.fillRect(0,0,64,64);
+
+const smokeTexture =
+    new THREE.CanvasTexture(textureCanvas);
+
+const funnel = new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+        color:0x77736c,
+        size:18,
+        map:smokeTexture,
+        transparent:true,
+        opacity:.55,
+        depthWrite:false
+    })
+);
+
+funnel.frustumCulled=false;
+scene.add(funnel);
+
+// STORM CLOUDS
+
+const clouds=[];
+
+for(let i=0;i<45;i++){
+    const cloud=new THREE.Mesh(
+        new THREE.SphereGeometry(1,12,8),
+        new THREE.MeshStandardMaterial({
+            color:0x42494e,
+            roughness:1
+        })
+    );
+
+    cloud.scale.set(
+        60+Math.random()*70,
+        18+Math.random()*20,
+        60+Math.random()*70
+    );
+
+    cloud.position.set(
+        (Math.random()-.5)*700,
+        190+Math.random()*40,
+        (Math.random()-.5)*700
+    );
+
+    scene.add(cloud);
+    clouds.push(cloud);
+}
+
+// DESTRUCTIBLE WORLD
+
+const buildings=[];
+const debris=[];
+
+for(let i=0;i<90;i++){
+    const house=new THREE.Group();
+
+    const x=(Math.random()<.5?-1:1)*
+        (25+Math.random()*250);
+
+    const z=(Math.random()-.5)*2000;
+
+    house.position.set(x,0,z);
+
+    box(
+        8,5,9,0xb2a69a,
+        house,0,2.5,0
+    );
+
+    const roof=new THREE.Mesh(
+        new THREE.ConeGeometry(6.5,3,4),
+        new THREE.MeshStandardMaterial({
+            color:0x594840
+        })
+    );
+
+    roof.rotation.y=Math.PI/4;
+    roof.position.y=6.5;
+
+    house.add(roof);
+    scene.add(house);
+
+    buildings.push({
+        mesh:house,
+        roof,
+        damage:0,
+        destroyed:false
+    });
+}
+
+const keys={};
+
+let playing=false;
+let sandbox=false;
+let deployed=false;
+let deployment=0;
+let speed=0;
+let heading=0;
+let armor=100;
+let fuel=100;
+let height=0;
+let verticalSpeed=0;
+let slideSpeed=0;
+let cameraMode=0;
+let time=0;
+let wind=0;
+let liftRatio=0;
+let groundContact=100;
+
+const probes=[];
+
+const drift=new THREE.Vector3();
+
+function localWind(x,z){
+    const d=Math.hypot(
+        x-storm.x,z-storm.z
+    );
+
+    return storm.wind*
+        Math.exp(
+            -Math.pow(d/(storm.radius*1.7),1.7)
+        );
+}
+
+function deploy(){
+    if(Math.abs(speed)<1 && height<.1){
+        deployed=!deployed;
+    }
+}
+
+function dropProbe(){
+    const p=box(
+        .5,.35,.5,0xe87b20,
+        scene,car.position.x,.18,
+        car.position.z
+    );
+
+    probes.push(p);
+}
+
+function switchCamera(){
+    cameraMode=(cameraMode+1)%3;
+}
+
+document.addEventListener("keydown",e=>{
+    const k=e.key.toLowerCase();
+    keys[k]=true;
+
+    if(e.repeat)return;
+
+    if(k==="g")deploy();
+    if(k==="c")switchCamera();
+    if(k==="p")dropProbe();
+
+    if(k==="escape")pause();
+
+    if(sandbox){
+        if(k==="u")storm.wind=
+            Math.min(350,storm.wind+10);
+
+        if(k==="i")storm.wind=
+            Math.max(30,storm.wind-10);
+    }
+});
+
+document.addEventListener("keyup",e=>{
+    keys[e.key.toLowerCase()]=false;
+});
+
+window.addEventListener("blur",()=>{
+    Object.keys(keys).forEach(k=>keys[k]=false);
+});
+
+document.querySelectorAll("[data-key]")
+.forEach(b=>{
+    const k=b.dataset.key;
+
+    b.onpointerdown=e=>{
+        b.setPointerCapture(e.pointerId);
+        keys[k]=true;
+    };
+
+    b.onpointerup=()=>keys[k]=false;
+    b.onpointercancel=()=>keys[k]=false;
+});
+
+document.getElementById("deploy").onclick=deploy;
+document.getElementById("camera").onclick=switchCamera;
+document.getElementById("probe").onclick=dropProbe;
+
+function start(mode){
+    sandbox=mode;
+    playing=true;
+
+    const model=document.getElementById("vehicle").value;
+
+    body.material.color.set(
+        model==="SCTI 1"?0x253d72:
+        model==="Dominator 2"?0x9b2525:
+        0x292f36
+    );
+
+    document.getElementById("menu").style.display="none";
+    document.getElementById("hud").style.display="block";
+    document.getElementById("touch").style.display="flex";
+    document.getElementById("pause").style.display="block";
+}
+
+function pause(){
+    playing=false;
+
+    document.getElementById("menu").style.display="flex";
+    document.getElementById("hud").style.display="none";
+    document.getElementById("touch").style.display="none";
+    document.getElementById("pause").style.display="none";
+}
+
+document.getElementById("start").onclick=()=>start(false);
+document.getElementById("sandbox").onclick=()=>start(true);
+document.getElementById("pause").onclick=pause;
+
+document.getElementById("loading").textContent=
+    "3D engine ready";
+
+// PHYSICS
+
+function update(dt){
+    time+=dt;
+
+    storm.z+=dt*8*storm.direction;
+
+    deployment+=(
+        (deployed?1:0)-deployment
+    )*Math.min(1,dt*2);
+
+    const model=document.getElementById("vehicle").value;
+
+    const hasAirbags=model!=="TIV 2";
+
+    const hasSpikes=
+        !["SCTI 1","SCTI 2"].includes(model);
+
+    chassis.position.y=
+        hasAirbags?-deployment*.35:0;
+
+    skirts.forEach(s=>{
+        s.position.y=.85-deployment*.5;
+    });
+
+    spikes.forEach(s=>{
+        s.visible=hasSpikes;
+        s.position.y=.8-deployment*.75;
+    });
+
+    if(!deployed && height<.1 && fuel>0){
+        if(keys.w)speed+=dt*9;
+        if(keys.s)speed-=dt*8;
+    }
+
+    speed*=Math.exp(
+        -dt*(deployed?5:.45)
+    );
+
+    speed=clamp(speed,-12,35);
+
+    if(keys.a)heading+=dt*1.1;
+    if(keys.d)heading-=dt*1.1;
+
+    car.rotation.y=heading;
+
+    car.position.x-=Math.sin(heading)*speed*dt;
+    car.position.z-=Math.cos(heading)*speed*dt;
+
+    wind=localWind(
+        car.position.x,car.position.z
+    );
+
+    const gust=wind*(
+        1+.15*Math.sin(time*8)
+    );
+
+    const mass=
+        model==="TIV 2"?6500:
+        model==="SCTI V"?5800:3800;
+
+    const windMS=gust*.44704;
+
+    const drag=.5*1.225*
+        windMS*windMS*
+        (8-deployment*2);
+
+    const anchor=hasSpikes
+        ?deployment*17000:0;
+
+    const traction=mass*9.81*.45+anchor;
+
+    const force=Math.max(0,drag-traction);
+
+    slideSpeed+=(
+        force/mass-slideSpeed
+    )*Math.min(1,dt*2);
+
+    drift.set(
+        car.position.x-storm.x,
+        0,
+        car.position.z-storm.z
+    ).normalize();
+
+    drift.applyAxisAngle(
+        new THREE.Vector3(0,1,0),
+        Math.PI*.35
+    );
+
+    car.position.addScaledVector(
+        drift,slideSpeed*dt
+    );
+
+    // Simulated aerodynamic lift.
+    const lift=.5*1.225*
+        windMS*windMS*
+        (12-deployment*7);
+
+    liftRatio=lift/(mass*9.81+anchor);
+
+    const verticalForce=
+        lift-mass*9.81-anchor;
+
+    if(verticalForce>0||height>0){
+        verticalSpeed+=
+            verticalForce/mass*dt;
+
+        height+=verticalSpeed*dt;
+    }
+
+    if(height<=0){
+        if(verticalSpeed<-5){
+            armor-=Math.abs(verticalSpeed)*.5;
+        }
+
+        height=0;
+        verticalSpeed=0;
+    }
+
+    height=Math.min(height,150);
+    car.position.y=height;
+
+    groundContact=clamp(
+        100-liftRatio*100,0,100
+    );
+
+    if(height>.2){
+        groundContact=0;
+
+        car.rotation.z+=dt*1.7;
+        car.rotation.x+=dt*.8;
+    }else{
+        car.rotation.z*=Math.exp(-dt*3);
+        car.rotation.x*=Math.exp(-dt*3);
+    }
+
+    armor=clamp(
+        armor-Math.max(0,wind-110)*
+        dt*.009*(1-deployment*.5),
+        0,100
+    );
+
+    fuel=Math.max(
+        0,fuel-Math.abs(speed)*dt*.001
+    );
+
+    wheels.forEach(w=>{
+        w.rotateY(speed*dt/.56);
+    });
+
+    // Tornado particles.
+    for(let i=0;i<particleCount;i++){
+        const p=seeds[i];
+
+        const h=(p.height+time*.025)%1;
+
+        const angle=p.angle+time*p.speed;
+
+        const r=storm.radius*
+            (.55+h*.8)*p.radius;
+
+        positions[i*3]=storm.x+
+            Math.cos(angle)*r+
+            Math.sin(h*3+time*.3)*15;
+
+        positions[i*3+1]=h*200;
+
+        positions[i*3+2]=storm.z+
+            Math.sin(angle)*r;
+    }
+
+    geometry.attributes.position.needsUpdate=true;
+
+    // Moving supercell cloud base.
+    clouds.forEach((c,i)=>{
+        const a=i*.75+time*.04;
+
+        c.position.x=storm.x+
+            Math.cos(a)*(100+i*5);
+
+        c.position.z=storm.z+
+            Math.sin(a)*(100+i*5);
+    });
+
+    // Structural damage.
+    buildings.forEach(b=>{
+        if(b.destroyed)return;
+
+        const w=localWind(
+            b.mesh.position.x,
+            b.mesh.position.z
+        );
+
+        b.damage+=Math.max(0,w-95)*dt*.1;
+
+        if(b.damage>50&&b.roof.parent===b.mesh){
+            scene.attach(b.roof);
+
+            debris.push({
+                mesh:b.roof,
+                velocity:new THREE.Vector3(
+                    5,12,8
+                )
+            });
+        }
+
+        if(b.damage>100){
+            b.destroyed=true;
+            b.mesh.scale.y=.2;
+        }
+    });
+
+    debris.forEach(d=>{
+        d.velocity.y-=dt*4;
+
+        d.mesh.position.addScaledVector(
+            d.velocity,dt
+        );
+
+        d.mesh.rotation.x+=dt;
+
+        if(d.mesh.position.y<.5){
+            d.mesh.position.y=.5;
+            d.velocity.set(0,0,0);
+        }
+    });
+
+    updateHUD();
+}
+
+// CAMERA
+
+function updateCamera(dt){
+    const target=new THREE.Vector3();
+
+    if(cameraMode===0){
+        target.set(
+            car.position.x+Math.sin(heading)*14,
+            car.position.y+7,
+            car.position.z+Math.cos(heading)*14
+        );
+    }else if(cameraMode===1){
+        target.set(
+            car.position.x,
+            car.position.y+2.6,
+            car.position.z
+        );
+    }else{
+        target.set(
+            car.position.x+35,
+            car.position.y+40,
+            car.position.z+35
+        );
+    }
+
+    const shake=Math.max(0,wind-35)*.004;
+
+    target.x+=Math.sin(time*43)*shake;
+    target.y+=Math.cos(time*37)*shake;
+
+    camera.position.lerp(
+        target,Math.min(1,dt*7)
+    );
+
+    if(cameraMode===1){
+        camera.lookAt(
+            car.position.x-Math.sin(heading)*50,
+            car.position.y+2,
+            car.position.z-Math.cos(heading)*50
+        );
+    }else{
+        camera.lookAt(
+            car.position.x,
+            car.position.y+2,
+            car.position.z
+        );
+    }
+}
+
+// WARNINGS AND RADAR
+
+const radar=document.getElementById("radar");
+const rc=radar.getContext("2d");
+
+function updateHUD(){
+    document.getElementById("data").innerHTML=
+        "WIND: "+Math.round(wind)+" mph<br>"+
+        "SPEED: "+Math.round(Math.abs(speed)*2.237)+" mph<br>"+
+        "ARMOR: "+Math.round(armor)+"%<br>"+
+        "FUEL: "+Math.round(fuel)+"%<br>"+
+        "GROUND CONTACT: "+Math.round(groundContact)+"%<br>"+
+        "ALTITUDE: "+height.toFixed(1)+" m<br>"+
+        "DEPLOYMENT: "+Math.round(deployment*100)+"%";
+
+    const warning=document.getElementById("warning");
+
+    if(height>.3){
+        warning.textContent="VEHICLE LOFTED!";
+        warning.style.color="#ff3838";
+    }else if(liftRatio>.8){
+        warning.textContent="⚠ LOFTING WARNING";
+        warning.style.color="#ff3838";
+    }else if(slideSpeed>.6){
+        warning.textContent="⚠ SLIDING WARNING";
+        warning.style.color="#ffb52e";
+    }else{
+        warning.textContent="";
+    }
+
+    rc.fillStyle="#08151b";
+    rc.fillRect(0,0,150,150);
+
+    const x=75+(storm.x-car.position.x)*.15;
+    const y=75+(storm.z-car.position.z)*.15;
+
+    for(let r=36;r>0;r-=6){
+        rc.fillStyle=
+            r>24?"#28763d":
+            r>12?"#c3ac27":"#b32a2a";
+
+        rc.beginPath();
+        rc.arc(x,y,r,0,Math.PI*2);
+        rc.fill();
+    }
+
+    rc.strokeStyle="#7c929c55";
+
+    for(let r=25;r<=75;r+=25){
+        rc.beginPath();
+        rc.arc(75,75,r,0,Math.PI*2);
+        rc.stroke();
+    }
+
+    rc.fillStyle="white";
+    rc.beginPath();
+    rc.arc(75,75,3,0,Math.PI*2);
+    rc.fill();
+}
+
+let last=performance.now();
+
+function animate(now){
+    requestAnimationFrame(animate);
+
+    const dt=Math.min(
+        (now-last)/1000,.05
+    );
+
+    last=now;
+
+    if(playing){
+        update(dt);
+    }
+
+    updateCamera(dt);
+
+    renderer.render(scene,camera);
+}
+
+window.addEventListener("resize",()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+});
+
+camera.position.set(15,8,20);
+
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
